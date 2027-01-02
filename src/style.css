@@ -362,6 +362,16 @@ body.gz-tm-open #loading > * { visibility: hidden; }   /* the title is up: nothi
 .gz-rg-drill b.cd { color: #ffb020; } .gz-rg-drill b.run { color: #8fbf5f; }
 .gz-rg-drill span { display: block; opacity: .75; }
 .gz-rg-help { margin-top: 7px; font-size: max(10px, var(--fmin, 0px)); opacity: .55; }
+.gz-rg-lab {
+  position: fixed; top: 16px; left: 16px; z-index: 40; width: 248px; padding: 4px 10px 8px; pointer-events: none;
+  background: rgba(12, 14, 13, 0.82); border: 1px solid rgba(217, 164, 65, 0.45); color: #e6e2d6; font: 11px/1.4 "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+}
+.gz-rg-lab canvas { display: block; width: 248px; height: 132px; background: rgba(0, 0, 0, 0.35); }
+.gz-rg-lab ol { list-style: none; margin: 3px 0 0; padding: 0; min-height: 62px; }
+.gz-rg-lab li { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; opacity: .85; }
+.gz-rg-lab i { font-style: normal; letter-spacing: 0; margin-left: 5px; }
+@media (max-height: 640px) { .gz-rg-lab ol { display: none; } .gz-rg-lab canvas { height: 96px; } }
+body.gz-training .gz-rg-lab { display: none; }
 .gz-rg-nums { position: fixed; inset: 0; pointer-events: none; z-index: 39; overflow: hidden; }
 .gz-rg-num { position: absolute; left: 0; top: 0; font: 800 17px "Bahnschrift", "Hiragino Kaku Gothic ProN", sans-serif; text-shadow: 0 1px 3px #000, 0 0 2px #000; white-space: nowrap; }
 

@@ -15,6 +15,7 @@ import { FOE_HP } from './hp-scale.js';
 import { hpn } from './hp-scale.js';
 import { falloffMul } from './weapon-stats.js';   // damage falloff on dummies
 import * as THREE from 'three';
+import { newStats, addShot, addHit, addDamage, LabPanel } from './range-lab.js';   // 着弾の履歴・反動グラフ・DPS
 import { ITEMS } from './items.js';
 import { resolveHit, rayHumanoid, PART_LABEL } from './combat.js';
 import { wstats } from './mods.js';
@@ -30,6 +31,11 @@ const PLATES = [
 ];
 const DUMMIES = [
   { d: 15, x: 5, move: 0 }, { d: 30, x: 7.5, move: 1.6 }, { d: 60, x: -8, move: 2.6 }, { d: 120, x: -6, move: 3.2 },
+  { d: 20, x: 10.5, move: 0, vary: true },   // 距離を変えられる標的
+];
+const VARY_D = [5, 10, 20, 35, 50, 75, 100, 150, 200];
+const MOVES = [
+  { label: '標準', k: 1, vary: 0 }, { label: '全部動かす', k: 1, vary: 1.8 }, { label: '高速', k: 2, vary: 1.8 }, { label: '停止', k: 0, vary: 0 },
 ];
 const ARMOR = [
   { label: 'なし', armor: null, helmet: null },
@@ -61,7 +67,7 @@ export function buildRange(w) {
   w.B(-13.85, 0.004, -0.25, 13.85, 0.07, -0.05, 'paint', { collide: false, color: '#d8b030' });   // firing line
   for (const x of [-10.5, -6.5, -2.5, 2.5, 6.5, 10.5]) { w.C(x, 0, -0.7, 2.2, 0.9, 0.7, 'wood'); w.C(x, 0.9, -0.7, 2.3, 0.05, 0.8, 'paint', { color: '#2c2a26', collide: false }); }
   // terminal table + exit door frame
-  w.C(0, 0, 5.4, 10.6, 0.95, 0.8, 'paint', { color: '#4a5048' });
+  w.C(0.8, 0, 5.4, 15.6, 0.95, 0.8, 'paint', { color: '#4a5048' });
   w.B(-0.95, 2.3, 13.75, 0.95, 2.55, 13.8, 'paint', { color: '#c8a020', collide: false });
   // berms + backstop
   for (const x of [-19, 19]) w.B(x - 2, 0, -214, x + 2, 3.2, 0, 'sandbag', { uvs: 0.15 });
@@ -82,7 +88,7 @@ export class RangeRuntime {
   constructor(w) {
     this.w = w; this.game = null;
     this.plates = []; this.dummies = []; this.terms = [];
-    this.inf = true; this.armorIdx = 0;
+    this.inf = true; this.armorIdx = 0; this.moveIdx = 0; this.lab = newStats(); this.panel = null;
     this.shots = 0; this.hits = 0; this.last = null;
     this.drill = { state: 'idle', t: 0, seq: [], i: 0, misses: 0, best: loadBest() };
     this.nums = [];
@@ -124,7 +130,7 @@ export class RangeRuntime {
 
   addDummy(d) {
     const w = this.w, z = -d.d;
-    w.B(d.x - (d.move || 0) - 0.8, 0, z - 0.25, d.x + (d.move || 0) + 0.8, 0.12, z + 0.25, 'rust', { collide: false });   // rail / base
+    if (!d.vary) w.B(d.x - (d.move || 0) - 0.8, 0, z - 0.25, d.x + (d.move || 0) + 0.8, 0.12, z + 0.25, 'rust', { collide: false });   // rail / base
     const root = new THREE.Group(); root.position.set(d.x, 0.12, z); w.objects.add(root);
     const body = new THREE.Group(); root.add(body);
     const M = this.mats.dummy, part = (geo, x, y, zz = 0, mat = M) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, zz); m.castShadow = true; body.add(m); return m; };
@@ -139,7 +145,7 @@ export class RangeRuntime {
     const tint = new THREE.MeshStandardMaterial({ color: '#b89a6a', roughness: 0.8, emissive: new THREE.Color('#ff3020'), emissiveIntensity: 0 });
     body.traverse((m) => { if (m.isMesh && m.material === M) m.material = tint; });
     const dummy = {
-      kind: 'dummy', d: d.d, name: `人型標的 ${d.d}m${d.move ? '（移動）' : ''}`, base: d.x, move: d.move || 0, phase: rand(0, 6), z,
+      kind: 'dummy', d: d.d, vary: !!d.vary, name: d.vary ? `距離切替標的 ${d.d}m` : `人型標的 ${d.d}m${d.move ? '（移動）' : ''}`, base: d.x, move: d.move || 0, phase: rand(0, 6), z,
       root, body, vest, helm, tint, pos: new THREE.Vector3(d.x, 0.12, z), k: 1, up: true, downT: 0, dmg: {}, total: 0, flash: 0, armor: null, helmet: null,
     };
     this.dummies.push(dummy);
@@ -151,6 +157,7 @@ export class RangeRuntime {
       { id: 'inf', x: -4, title: '無限弾薬', en: 'INF AMMO' }, { id: 'ammo', x: -2, title: '弾種切替', en: 'AMMO TYPE' },
       { id: 'armor', x: 0, title: '標的の防具', en: 'TARGET ARMOR' }, { id: 'drill', x: 2, title: 'タイマードリル', en: 'TIMER DRILL' },
       { id: 'reset', x: 4, title: '記録リセット', en: 'RESET' },
+      { id: 'dist', x: 6, title: '標的の距離', en: 'DISTANCE' }, { id: 'move', x: 8, title: '移動標的', en: 'MOVING' },
       { id: 'armory', x: -6.4, title: '武器庫', en: 'ARMORY' },   // all weapons / all parts (src/ui/range-armory.js)
     ];
     for (const t of T) {
@@ -172,6 +179,9 @@ export class RangeRuntime {
     this.game = game;
     this.shots = 0; this.hits = 0; this.last = null; this.t = 0;
     this.drill.state = 'idle';
+    this.lab = newStats(); this.moveIdx = 0; this.setDistance(VARY_D[2]);
+    // 反動の記録（player.js はこの配列を置いた時だけ書く）。撃った瞬間の照準も一緒に取る
+    game.recoilLog = { push: (e) => { const P = game.player; addShot(this.lab, e, P, buildSig(P.item)); } };
     for (const d of this.dummies) this.raise(d);
     this.applyArmor();
     this.mountHUD();
@@ -183,11 +193,12 @@ export class RangeRuntime {
     const g = this.game;
     if (g && this._fireHooked) {
       if (this._prevFire) Object.defineProperty(g, 'fireBullet', this._prevFire); else delete g.fireBullet;
-      delete g.rangeStep;
+      delete g.rangeStep; delete g.recoilLog;
       this._fireHooked = false;
     }
     this.hud?.remove(); this.hud = null;
     this.numBox?.remove(); this.numBox = null; this.nums = [];
+    this.panel?.remove(); this.panel = null;
     this.drill.state = 'idle';
   }
 
@@ -226,6 +237,7 @@ export class RangeRuntime {
     p.swing = Math.min(1, p.swing + 0.6); p.flash = 1;
     g.audio?.sfx('impact_metal', { pitch: 1.55 + Math.random() * 0.15, volume: clamp(1.1 - p.d / 400, 0.45, 1) });
     g.hud?.hitMarker?.(true);
+    addHit(this.lab, { target: p.name, part: '鋼板', dist, dmg: a.dmg, x: point.x - p.x, y: point.y - p.y });
     this.record({ target: p.name, dist, part: '鋼板', dmg: a.dmg * (a.pellets ? 1 : 1), pen: null, ammo: a.short || a.name || '—' }, point, first, '#ffd27a', `${hpn(a.dmg)}`);
     this.drillHit(p);
   }
@@ -241,6 +253,8 @@ export class RangeRuntime {
     const col = part === 'head' ? '#ff6a50' : res.penetrated ? '#ffe2a0' : '#9ac8ff';
     this.record({ target: d.name, dist, part: PART_LABEL[part] || part, dmg: res.dmg, pen: prot, ammo: a.short || a.name || '—' }, point, first, col, `${hpn(res.dmg)}${part === 'head' ? ' 頭' : ''}`);
     const dead = (d.dmg.head || 0) >= 35 * FOE_HP || (d.dmg.thorax || 0) >= 85 * FOE_HP || d.total >= 320 * FOE_HP;
+    addHit(this.lab, { target: d.name, part: PART_LABEL[part] || part, dist, dmg: res.dmg, x: point.x - d.pos.x, y: point.y - d.pos.y - 1.25 });
+    addDamage(this.lab, d, res.dmg, this.t, dead);
     if (dead) { d.up = false; d.downT = 2.6; g.hud?.killFeed?.(`${d.name} — 撃破（${PART_LABEL[part] || ''}）`); }
     this.drillHit(d);
   }
@@ -262,6 +276,12 @@ export class RangeRuntime {
       d.vest.visible = !!A.armor; d.helm.visible = !!A.helmet;
     }
   }
+
+  // ---------------- 距離を変えられる標的
+  setDistance(m) {
+    for (const d of this.dummies) if (d.vary) { d.d = m; d.z = -m; d.pos.z = -m; d.root.position.z = -m; d.name = `距離切替標的 ${m}m`; this.raise(d); }
+  }
+  get varyDistance() { return this.dummies.find((d) => d.vary)?.d; }
 
   // ---------------- drill
   startDrill() {
@@ -327,12 +347,20 @@ export class RangeRuntime {
       case 'armor':
         if (press) { this.armorIdx = (this.armorIdx + 1) % ARMOR.length; this.applyArmor(); game.audio?.sfx('uiClick'); this.renderHUD(); }
         return `<kbd>F</kbd> 人型標的の防具を切り替える<em>（現在 ${ARMOR[this.armorIdx].label}）</em>`;
+      case 'dist': {
+        const next = VARY_D[(VARY_D.indexOf(this.varyDistance) + 1) % VARY_D.length];
+        if (press) { this.setDistance(next); game.audio?.sfx('uiClick'); this.renderHUD(); }
+        return `<kbd>F</kbd> 標的の距離を ${next}m にする<em>（右端の標的・現在 ${this.varyDistance}m）</em>`;
+      }
+      case 'move':
+        if (press) { this.moveIdx = (this.moveIdx + 1) % MOVES.length; game.audio?.sfx('uiClick'); this.renderHUD(); }
+        return `<kbd>F</kbd> 標的の動きを切り替える<em>（現在 ${MOVES[this.moveIdx].label}）</em>`;
       case 'drill':
         if (press && this.drill.state === 'idle') this.startDrill();
         return this.drill.state === 'idle' ? `<kbd>F</kbd> タイマードリルを開始<em>（6標的・ミス1発 +1秒 — ベスト ${this.drill.best ? this.drill.best.toFixed(2) + '秒' : '—'}）</em>` : '<span>ドリル実行中</span>';
       case 'reset':
-        if (press) { this.shots = 0; this.hits = 0; this.last = null; for (const d of this.dummies) this.raise(d); game.audio?.sfx('uiClick'); this.renderHUD(); }
-        return '<kbd>F</kbd> 命中記録をリセット<em>（射撃数・命中率・標的）</em>';
+        if (press) { this.shots = 0; this.hits = 0; this.last = null; this.lab = newStats(); for (const d of this.dummies) this.raise(d); game.audio?.sfx('uiClick'); this.renderHUD(); }
+        return '<kbd>F</kbd> 命中記録をリセット<em>（射撃数・命中率・着弾の履歴・反動グラフ・標的）</em>';
     }
     return '';
   }
@@ -363,7 +391,9 @@ export class RangeRuntime {
       if (!d.up) { d.downT -= dt; if (d.downT <= 0) this.raise(d); }
       d.k = damp(d.k, d.up ? 1 : 0, 7, dt);
       d.body.rotation.x = -(1 - d.k) * PI * 0.48;
-      if (d.move) { d.phase += dt * (0.55 + d.move * 0.08); d.pos.x = d.base + Math.sin(d.phase) * d.move; }
+      const M = MOVES[this.moveIdx], amp = d.vary ? M.vary : d.move;
+      if (amp && M.k) { d.phase += dt * (0.55 + amp * 0.08) * M.k; d.pos.x = d.base + Math.sin(d.phase) * amp; }
+      else if (d.vary) d.pos.x = d.base;
       d.root.position.x = d.pos.x;
       d.flash = Math.max(0, d.flash - dt * 4);
       const lit = this.drill.state === 'run' && this.drill.seq[this.drill.i] === d;
@@ -418,10 +448,12 @@ export class RangeRuntime {
     this.numBox = document.createElement('div');
     this.numBox.className = 'gz-rg-nums';
     document.body.appendChild(this.numBox);
+    this.panel?.remove(); this.panel = new LabPanel();
     this.renderHUD();
   }
   renderHUD() {
     if (!this.hud) return;
+    this.panel?.render(this.lab, hpn);
     const g = this.game, L = this.last, D = this.drill, it = g?.player?.item, wd = it ? ITEMS[it.id] : null;
     const acc = this.shots ? Math.round((this.hits / this.shots) * 100) : 0;
     const zoom = it && wd?.type === 'weapon' ? (g.player.scopeZoom || g.player.zoom || null) : null;
@@ -439,6 +471,7 @@ export class RangeRuntime {
       <div class="gz-rg-row"><span>部位</span><b>${esc(L.part)}</b></div>
       <div class="gz-rg-row"><span>ダメージ</span><b class="dmg">${hpn(L.dmg)}</b></div>
       ${L.pen ? `<div class="gz-rg-row"><span>防具</span><b>${esc(L.pen)}</b></div>` : ''}` : '<div class="gz-rg-row"><span>—</span><b>まだ命中なし</b></div>'}
+      <div class="gz-rg-row"><span>切替標的 / 動き</span><b>${this.varyDistance}m / ${MOVES[this.moveIdx].label}</b></div>
       <div class="gz-rg-sep">記録 STATS</div>
       <div class="gz-rg-row"><span>射撃 / 命中</span><b>${this.shots} / ${this.hits}（${acc}%）</b></div>
       <div class="gz-rg-sep">タイマードリル DRILL</div>
@@ -449,6 +482,7 @@ export class RangeRuntime {
 }
 
 const _v = new THREE.Vector3();
+const buildSig = (it) => (it ? `${it.id}|${JSON.stringify(Object.values(it.mods || {}).map((m) => m?.id || m).sort())}` : '|');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export function ammoList(cal) {
   return Object.entries(ITEMS).filter(([, d]) => d.type === 'ammo' && d.caliber === cal).sort((a, b) => (a[1].price || 0) - (b[1].price || 0)).map(([id]) => id);

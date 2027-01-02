@@ -1925,7 +1925,7 @@ export class AudioEngine {
         if (d >= Rr) return;
         rv = fade(Rr * 0.92, Rr);
       }
-      if (volume * rv > 0.01 && this.rec.gunshot(kind, { suppressed: sup, pos, volume: volume * rv / (sup ? 0.75 : 1), d })) return;      // recorded version
+      if (volume * rv > 0.01 && this.rec.gunshot(kind, { suppressed: sup, pos, volume: volume * rv / (sup ? 0.75 : 1), d, gun: o.gun, muzzle: o.muzzle })) return;      // recorded version
       if (d >= R1) return;
       if (d > R0) volume *= fade(R0, R1);
       if (volume <= 0.01) return;

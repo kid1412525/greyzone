@@ -29,6 +29,46 @@ export const GUN_MIX = {
   autoshot: { lv: 3.0, cls: 'S', tail: -17, sup: -5.8, cut: 1.5, foe: 7.2, far: [-3.1, -3.5, -4.6], farS: [0.0, -2.7, -1.5] }, magnum: { lv: 1.2, cls: 'S', tail: -17.5, sup: -4.7, cut: 3.5, foe: 5.2, far: [-1.1, -2.7, -2.5], farS: [0.3, -1.3, 1.5] },
 };
 
+/** 銃ごとの声の違い（自分の銃声だけ）。同じ録音の組を使う銃どうしを、再生の速さ（高さ）と低音・高音・中域の出し方で分ける。
+ *  [rate, 低音 dB(180Hz), 高音 dB(3.5kHz), 中域の周波数, 中域 dB]。載っていない銃はそのまま。音量は上げない（持ち上げた分は全体を下げる）。 */
+const VOICE = {
+  w_px9: [1, 0, 0, 1200, 0], w_g17: [1.06, -2, 1.5, 1900, 2.5],
+  w_rv11: [1, 0, 0, 800, 0], w_bhawk: [0.93, 2, -2.5, 450, 2.5], w_deagle: [0.96, 3, 0.5, 1600, -2], w_raitei: [1.05, -1, 2.5, 2600, 2.5],
+  w_vk5: [1, 0, 0, 900, 0], w_mpx: [1.06, -2.5, 2.5, 2400, 2], w_rx9: [1.04, -1.5, 2, 2800, 2], w_vector: [0.94, 2.5, -2, 600, 2], w_kb: [1.1, -3, 3, 3800, 3], w_yoiyami: [0.97, 0, -2, 700, 1.5], w_oboro: [0.93, 1, -3, 520, 1.5],
+  w_kr556: [1, 0, 0, 1500, 0], w_hk416: [0.96, 1.5, -1, 900, 2], w_g36c: [1.04, -1.5, 1.5, 2200, 2.5], w_mini14: [1.07, -3, 2.5, 3000, 2], w_44carb: [0.94, 2, -1.5, 700, 2], w_lm556: [1, 0, 0, 1000, 0],
+  w_br762: [1, 0, 0, 900, 0], w_fal: [0.94, 2, -2, 420, 2.5], w_m7: [1.07, 0, 2.5, 2300, 3],
+  w_mr762: [1, 0, 0, 1200, 0], w_m1a: [0.95, 1.5, -1.5, 500, 2], w_mk20: [1.06, -1.5, 2, 2500, 2.5],
+  w_lr84: [1, 0, 0, 900, 0], w_r700: [1.08, -2.5, 1.5, 1800, 2], w_ssg08: [1.05, -1.5, 2.5, 2800, 2], w_sav110: [0.98, 0, -1.5, 600, 2], w_t5000: [0.95, 1.5, 0, 1300, 2], w_trg42: [1.02, 0, 2, 3400, 2],
+  w_mrad: [0.92, 2.5, -1, 400, 2.5], w_hakko: [0.96, 1, 2, 2000, 2.5], w_hisame: [1.03, -1, 3, 4200, 2.5],
+  w_s12: [1, 0, 0, 700, 0], w_dbl: [0.92, 2.5, -2, 350, 2.5], w_m1014: [1.05, -1.5, 1.5, 1800, 2],
+  w_sa12: [1, 0, 0, 900, 0], w_usas: [0.94, 2, -2, 450, 2], w_rasetsu: [1.06, -1, 2, 1700, 2.5], w_kongo: [0.9, 3, -1, 300, 2],
+};
+/** 消音器の種類ごとの違い: r 高さ, lv dB, lp 高音の上限 Hz, peak [Hz, dB]（筒の鳴り）。部品 id の形で分ける。 */
+export const CANS = {
+  std: { r: 1, lv: 0 },
+  compact: { r: 1.07, lv: 0, peak: [2600, 3] },                      // 短い: 高くて抜ける
+  heavy: { r: 0.9, lv: -1.5, lp: 4200, peak: [280, 2.5] },           // 太い: 低くこもる
+  titanium: { r: 1.03, lv: -0.5, peak: [3400, 4] },                  // 薄い筒の金属の鳴り
+  multi: { r: 0.96, lv: 0, lp: 7500, peak: [1000, 2.5] },            // 口径に余裕がある: 中域が抜ける
+  integral: { r: 0.94, lv: -2.5, lp: 3000, peak: [600, 2] },         // 一体型・専用: いちばん静かで丸い
+};
+export const canOf = (id) => (!id ? 'integral' : /_c(9|556|762)$/.test(id) ? 'compact' : /_h(9|556|762|84)$/.test(id) ? 'heavy' : /_ti/.test(id) ? 'titanium' : /multi/.test(id) ? 'multi' : /^md_supp/.test(id) ? 'std' : 'integral');
+/** 自分の銃声の味付け: { rate, lv, f: [[型, Hz, dB, Q]] }。muzzle は付けている消音器の部品 id（銃に組み込みなら null）。 */
+export function gunVoice(gun, muzzle, suppressed) {
+  const [rate, lo, hi, mf, mg] = VOICE[gun] || [1, 0, 0, 1000, 0], f = [];
+  if (lo) f.push(['lowshelf', 180, lo, 0.7]);
+  if (hi) f.push(['highshelf', 3500, hi, 0.7]);
+  if (mg) f.push(['peaking', mf, mg, 1.1]);
+  const v = { rate, lv: -0.8 * Math.max(0, lo, hi, mg), f };
+  if (suppressed) {
+    const c = CANS[canOf(muzzle)];
+    v.rate *= c.r; v.lv += c.lv - (c.peak ? c.peak[1] * 0.4 : 0);
+    if (c.peak) f.push(['peaking', c.peak[0], c.peak[1], 1.4]);
+    if (c.lp) f.push(['lowpass', c.lp, 0, 0.6]);
+  }
+  return v;
+}
+
 /** Which handling recordings belong to a gun voice. */
 export const HANDLING = { pistol: 'pistol', magnum: 'revolver', smg: 'smg', pdw: 'smg', rifle: 'rifle', lmg: 'lmg', battle: 'battle', dmr: 'battle', sniper: 'bolt', shotgun: 'pump', autoshot: 'battle' };
 
