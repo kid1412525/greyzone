@@ -5,7 +5,7 @@ import { zoomSource, liveZoom, SCOPE_K } from './optics.js';   // variable-magni
 import { weaponBase, weaponId, spreadToStab, gradeOf } from './weapon-stats.js';   // 5 player-facing stats + ballistics
 import { partRecoil, CUSTOM, PART_FLOOR } from './recoil-data.js';
 import { rarityOf } from './rarity.js';
-import { isMasterLive, masterStateOf, setFor, applyStep } from './master-custom.js';   // MASTER CUSTOM
+import { MASTER, isMasterLive, masterStateOf, setFor, applyStep } from './master-custom.js';   // MASTER CUSTOM
 
 export const MOD_SLOTS = ['sight', 'muzzle', 'barrel', 'grip', 'pgrip', 'mag', 'stock', 'tactical'];
 export const MOD_SLOT_LABEL = { sight: 'サイト', muzzle: 'マズル', barrel: 'バレル', grip: 'フォアグリップ', pgrip: 'グリップ', mag: 'マガジン', stock: 'ストック', tactical: 'タクティカル' };
@@ -147,7 +147,10 @@ export function wstats(w) {
     }
     s.sig = X;
     // 完成: 部品の掛け算を捨てて、素の反動の 10% にする（照準器や二脚の分も重ねない）
-    if (done) { s.master = true; s.recoilV = s.recoilH = d.recoil * 0.1; }
+    if (done) {
+      s.master = true; s.recoilV = s.recoilH = d.recoil * 0.1;
+      const k = MASTER[s._wid].doneDmg || 1; s.dmgMul *= k; X.dmg *= k;
+    }
   }
   if (rpmMul !== 1) { s.rpm = Math.round(d.rpm * rpmMul); if (d.cycle) s.cycle = d.cycle / rpmMul; }
   s.stability = Math.max(0, Math.min(100, s.stability - (X?.stability || 0))) + (X?.stability || 0);

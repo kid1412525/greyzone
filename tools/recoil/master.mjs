@@ -62,10 +62,13 @@ export default function (ok) {
     ok(`MASTER ${id}: 照準器 ${sights.length}×タクティカル ${tacs.length} 通りで完成、欠けると解除、付け直すと戻る`, full && !short.master && !zero.done && zero.n === 0 && !off && back);
     const T = signatureSet(gun(id));
     // 完成そのものは威力を足さない: 専用品が5点に届く M7・MRAD だけ、公開前からある5点の威力が残る
-    const own = Object.values(MC.MASTER[id].need).reduce((a, p) => a * (ITEMS[p].dmgMul || 1), 1), set5 = id === 'w_m7' || id === 'w_mrad' ? 1.1 : 1;
-    ok(`MASTER ${id}: 貫通の段が付き、完成の威力の追加はない`, T.steps.every((s) => s.on) && Math.abs(wstats(gun(id)).dmgMul / wstats({ id, mods: {} }).dmgMul - own * set5) < 1e-9 && wstats(gun(id)).pierce > (short.pierce || 0) - 1e-9 && wstats(gun(id)).pierce > wstats({ id, mods: {} }).pierce);
+    const own = Object.values(MC.MASTER[id].need).reduce((a, p) => a * (ITEMS[p].dmgMul || 1), 1), set5 = id === 'w_m7' || id === 'w_mrad' ? 1.1 : 1, floorK = id === 'w_yoiyami' ? 1.06 : 1;
+    ok(`MASTER ${id}: 貫通の段が付き、完成の威力の追加はない（宵闇は通常フル並みの下限だけ）`, T.steps.every((s) => s.on) && Math.abs(wstats(gun(id)).dmgMul / wstats({ id, mods: {} }).dmgMul - own * set5 * floorK) < 1e-9 && wstats(gun(id)).pierce > (short.pierce || 0) - 1e-9 && wstats(gun(id)).pierce > wstats({ id, mods: {} }).pierce);
   }
   ok('MASTER: 違う銃の部品・表に無い銃では発動しない', !masterState({ id: 'w_mrad', mods: gun('w_m7').mods }).done && !masterState({ id: 'w_mk20', mods: {} }).has && !masterState({ id: 'w_mk20', mods: {} }).done);
+
+  const yDmg = (mods) => wstats({ id: 'w_yoiyami', mods }).dmgMul, yNormal = yDmg({ barrel: { id: 'br_oboro_l' } });
+  ok('MASTER w_yoiyami: 完成時の威力は通常フルカスタムと同じ、未完成は加点なし', Math.abs(wstats(gun('w_yoiyami')).dmgMul - yNormal) < 1e-9 && yNormal > yDmg({}) && yDmg(gun('w_yoiyami', {}, 1).mods) === yDmg({}));
 
   const sigKb = gun('w_kb', { sight: { id: 'md_kb_optic' }, tactical: { id: 'md_kb_tac' } }), dm = (w) => wstats(w).dmgMul / wstats({ id: 'w_kb', mods: {} }).dmgMul;
   ok('MASTER w_kb: 威力の段は、もとからある専用品が5点の時だけ（追加の銃身・グリップは数えない）', Math.abs(dm(sigKb) - 1.05 * 1.07 * 1.18) < 1e-9 && Math.abs(dm(gun('w_kb', { sight: { id: 'md_kb_optic' } })) - 1.05 * 1.07) < 1e-9);

@@ -18,7 +18,8 @@ export const MASTER = {
   w_kb: { set: '女王', need: { muzzle: 'md_kb_supp', barrel: 'br_kb_x', grip: 'md_kb_grip', mag: 'md_kb_mag', stock: 'md_kb_stock' } },
   w_rasetsu: { set: '修羅', need: { barrel: 'br_rasetsu_x', grip: 'md_rasetsu_grip', pgrip: 'md_rasetsu_pg', stock: 'md_rasetsu_stock' } },
   w_hakko: { set: '貫日', need: { muzzle: 'md_hakko_supp', barrel: 'br_hakko_x', grip: 'md_hakko_grip', pgrip: 'md_hakko_pg', stock: 'md_hakko_stock' } },
-  w_yoiyami: { set: '丑三', need: { muzzle: 'md_yoiyami_supp', barrel: 'br_yoiyami_x', grip: 'md_yoiyami_grip', pgrip: 'md_yoiyami_pg', mag: 'md_yoiyami_mag', stock: 'md_yoiyami_stock' } },
+  // doneDmg: 完成時だけ掛ける威力。薄月に威力がないので、通常フル（普通の銃身 +6%）を下回らないように（2027-01-02 ユーザー決定）
+  w_yoiyami: { set: '丑三', doneDmg: 1.06, need: { muzzle: 'md_yoiyami_supp', barrel: 'br_yoiyami_x', grip: 'md_yoiyami_grip', pgrip: 'md_yoiyami_pg', mag: 'md_yoiyami_mag', stock: 'md_yoiyami_stock' } },
 };
 
 /**
