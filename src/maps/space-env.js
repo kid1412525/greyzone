@@ -10,6 +10,7 @@ import { damp, lerp } from '../utils.js';
 import { U, StaticSun, pumpTextures, setBounce, texturesReady } from './space-mat.js';
 import { Probes } from '../fx/wet.js';
 import { RoomEnv, GunLight } from '../fx/gun-light.js';
+let PRB0 = null;      // the empty pictures the shaders start with: put back when the map is left
 
 export const SPACE_TIMES = { day: { label: '太陽高度 高', en: 'HIGH SUN' }, dusk: { label: '太陽高度 低', en: 'LOW SUN' }, night: { label: '月の夜（地球照）', en: 'EARTHLIGHT' } };
 export const SPACE_WEATHERS = { clear: { label: '快晴', en: 'CLEAR' }, overcast: { label: '静穏', en: 'CALM' }, rain: { label: '微小隕石群', en: 'METEOROIDS' }, fog: { label: '帯電ダスト', en: 'CHARGED DUST' } };
@@ -85,7 +86,7 @@ export class SpaceWx {
     if (!this.envOut) {
       const pm = new THREE.PMREMGenerator(g.renderer), s = new THREE.Scene(), q = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: {}, vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: 'varying vec3 v; void main(){ vec3 d = normalize(v); float g = smoothstep(0.03, -0.06, d.y); vec3 c = mix(vec3(0.004, 0.005, 0.008), vec3(0.62, 0.59, 0.53) * (0.7 + 0.3 * smoothstep(-1.0, 0.0, d.y)), g); vec3 e = normalize(vec3(-0.50, 0.50, 0.70)); c += vec3(0.5, 0.7, 1.2) * smoothstep(0.992, 0.996, dot(d, e)); vec3 s = normalize(vec3(0.60, 0.43, -0.67)); c += vec3(14.0) * smoothstep(0.985, 0.995, dot(d, s)); gl_FragColor = vec4(c, 1.0); }' }));
-      s.add(q); this.envOut = pm.fromScene(s, 0.01).texture; this.envIn = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); this.prev = { s: g.scene.environment, v: g.viewScene?.environment };
+      s.add(q); const ro = new RoomEnvironment(), a = pm.fromScene(s, 0.01), b = pm.fromScene(ro, 0.04); this.envRT = [a, b]; this.envOut = a.texture; this.envIn = b.texture; pm.dispose(); q.geometry.dispose(); q.material.dispose(); ro.dispose(); this.prev = { s: g.scene.environment, v: g.viewScene?.environment };
     }
     // the room itself, as soon as its picture has been taken; between rooms the last one stays
     const R = this.room ||= new RoomEnv(this.w.quality?.pbr === false ? 1.5 : 0.3), P = this.w.probes, p = g.camera.position; let l = inside && P ? P.at(p.x, p.y, p.z) : -1; if (inside && l < 0 && this.lay >= 0) l = this.lay; this.lay = l; R.update(g.renderer, dt, p, P, l, l >= 0 ? null : inside ? this.envIn : this.envOut);
@@ -113,8 +114,8 @@ export class SpaceWx {
     // a picture costs as much as a frame: at once for the room we stand in, the others now and then
     if (P.queue.length) { const e = g.camera.position, here = P.list.some((q, i) => !q.ok && P.queue.includes(i) && e.x > q.b0[0] && e.y > q.b0[1] && e.z > q.b0[2] && e.x < q.b1[0] && e.y < q.b1[1] && e.z < q.b1[2]); this.prN = (this.prN || 0) + 1; if (this.prN % (here ? 2 : 4)) return; }
     const hide = []; if (P.update(g.renderer, g.scene, g.camera.position, (q) => { for (const b of g.bots?.bots || []) if (b.m?.root?.visible) { b.m.root.visible = false; hide.push(b.m.root); } K.cull({ x: q.p[0], y: q.p[1], z: q.p[2], set: 1 }, true, g.containers?.list, K.zones[q.zone].id); }, () => { for (const o of hide) o.visible = true; const rt = this.w.rt; K.cull(g.camera.position, rt.inside, g.containers?.list, K.zones[rt.zone || 0].id); }))
-      P.list.forEach((q, i) => { if (!q.ok || q.set) return; q.set = true; const v = U.uPrbZ.value[q.zone]; if (q.below) v.y = i; else v.x = i; if (q.split !== undefined) v.z = q.split; U.uPrb.value = P.texture; U.uPrbB.value = P.box; });
+      P.list.forEach((q, i) => { if (!q.ok || q.set) return; q.set = true; const v = U.uPrbZ.value[q.zone]; if (q.below) v.y = i; else v.x = i; if (q.split !== undefined) v.z = q.split; PRB0 ||= [U.uPrb.value, U.uPrbB.value]; U.uPrb.value = P.texture; U.uPrbB.value = P.box; });
   }
   /** Leaving the map: give the scene its own reflections back. */
-  dispose(g) { this.w.probes?.dispose(); this.w.probes = null; for (const v of U.uPrbZ.value) v.set(-1, -1, -1e4); this.sun.dispose(); if (g?.bloom) { g.bloom.threshold = 1.0; g.bloom.strength = 0.35; } if (this.prev && g) { if (this.prev.s) g.scene.environment = g.envHDRI || this.prev.s; if (g.viewScene) g.viewScene.environment = g.envHDRI || this.prev.v; } this.gun?.restore(); this.gun = null; this.room?.dispose(); this.room = null; this.envOut?.dispose(); this.envIn?.dispose(); this.envOut = null; }
+  dispose(g) { this.w.probes?.dispose(); this.w.probes = null; if (PRB0) [U.uPrb.value, U.uPrbB.value] = PRB0; for (const v of U.uPrbZ.value) v.set(-1, -1, -1e4); this.sun.dispose(); if (g?.bloom) { g.bloom.threshold = 1.0; g.bloom.strength = 0.35; } if (this.prev && g) { if (this.prev.s) g.scene.environment = g.envHDRI || this.prev.s; if (g.viewScene) g.viewScene.environment = g.envHDRI || this.prev.v; } this.gun?.restore(); this.gun = null; this.room?.dispose(); this.room = null; for (const t of this.envRT || []) t.dispose(); this.envRT = null; this.envOut = this.envIn = null; }
 }

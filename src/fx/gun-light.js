@@ -6,7 +6,7 @@
 // The gun has a scene and a camera of its own: world directions are turned into the view every frame.
 // ============================================================
 import * as THREE from 'three';
-import { OCT_GLSL } from './wet.js';
+import { OCT_GLSL, probeUsers } from './wet.js';
 
 const SIZE = 256, LODS = 6;      // the layout of three.js' own filtered cubes: changing the source never rebuilds a shader
 const ROUGH = Array.from({ length: LODS }, (_, l) => 1 - Math.sqrt(1 - l / (LODS - 1))), PICK = [0, 0.2, 1.1, 2.3, 3.3, 4.5];      // roughness of each level · where to read a 192² room picture for it
@@ -20,6 +20,7 @@ export class RoomEnv {
     for (let l = 0; l < LODS; l++) this.rt.texture.mipmaps.push({ width: SIZE >> l, height: SIZE >> l }); this.rt.texture.name = 'RoomEnv'; this.rt.texture.isPMREMTexture = true;
     this.cam = new THREE.CubeCamera(0.1, 20, this.rt); this.box = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 5)); this.box.frustumCulled = false; this.age = new Float32Array(LODS).fill(1e3); this.lod = 0; this.src = null; this.lay = -1; this.eye = new THREE.Vector3(1e9, 0, 0); this.busy = 0;
     this.U = { tP: { value: null }, tB: { value: null }, uLay: { value: 0 }, uEye: { value: new THREE.Vector3() }, uA: { value: 1 }, uR: { value: 0 }, uLod: { value: 0 }, tO: { value: null } };
+    probeUsers.add(this.U);
     this.room = new THREE.ShaderMaterial({ ...blend, uniforms: this.U, vertexShader: VERT, fragmentShader: `uniform highp sampler2DArray tP; uniform highp sampler2D tB; uniform float uLay, uA, uR, uLod; uniform vec3 uEye; varying vec3 vD;${OCT_GLSL}
       void main() {
         int k = int(uLay + 0.5); vec3 n = normalize(vD), b0 = texelFetch(tB, ivec2(0, k), 0).xyz, b1 = texelFetch(tB, ivec2(1, k), 0).xyz, c = texelFetch(tB, ivec2(2, k), 0).xyz, p = clamp(uEye, b0 + 0.05, b1 - 0.05), s = vec3(0.0); float g = texelFetch(tB, ivec2(0, k), 0).w;
@@ -40,7 +41,7 @@ export class RoomEnv {
     for (let n = 0; n < (first || jump ? LODS : 1); n++) { const l = this.lod; this.lod = (l + 1) % LODS; U.uA.value = first || jump ? 1 : 1 - Math.exp(-Math.min(0.5, this.age[l]) * 6); this.age[l] = 0; U.uR.value = ROUGH[l]; U.uLod.value = lay >= 0 ? Math.max(0, PICK[l] + Math.log2(probes.size / 192)) : l; const s = SIZE >> l; this.rt.viewport.set(0, 0, s, s); this.rt.scissor.set(0, 0, s, s); this.cam.activeMipmapLevel = l; this.cam.update(renderer, this.box); }
     this.rt.viewport.set(0, 0, SIZE, SIZE); this.rt.scissor.set(0, 0, SIZE, SIZE); renderer.autoClear = ac; renderer.toneMapping = tm;
   }
-  dispose() { this.rt.dispose(); this.room.dispose(); this.copy.dispose(); this.box.geometry.dispose(); }
+  dispose() { probeUsers.delete(this.U); this.rt.dispose(); this.room.dispose(); this.copy.dispose(); this.box.geometry.dispose(); }
 }
 
 /** out of world.lightAt: d = towards the light (length 0…1: how much of it comes from one side), c = its colour × strength, a = the even rest; both as "what a white surface sends back". */

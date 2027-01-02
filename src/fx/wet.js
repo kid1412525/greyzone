@@ -80,6 +80,8 @@ export function wetSheets(list, order = 2.2) {
 export const OCT_GLSL = `
 vec2 octUV(vec3 d) { d /= abs(d.x) + abs(d.y) + abs(d.z); vec2 p = d.xz; if (d.y < 0.0) p = (1.0 - abs(p.yx)) * vec2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0); return p * 0.5 + 0.5; }
 vec3 boxDir(vec3 p, vec3 r, vec3 b0, vec3 b1, vec3 c) { vec3 q = (mix(b0, b1, step(vec3(0.0), r)) - p) / (r + vec3(1e-5) * (step(vec3(0.0), r) * 2.0 - 1.0)); return p + r * max(0.0, min(q.x, min(q.y, q.z))) - c; }`;
+/** Passes that look at the pictures of the rooms. A map that is left takes its pictures out of them: otherwise the next draw would send them to the GPU again, for good. */
+export const probeUsers = new Set();
 /** Pictures of the rooms. list: { p: [x, y, z] camera, b0, b1: box of the room, near?, id? } */
 export class Probes {
   constructor(list, { size = 192, face = 128, far = 260 } = {}) {
@@ -108,7 +110,7 @@ export class Probes {
   }
   /** Layer of the smallest box round a point, -1 = none. */
   at(x, y, z) { let b = -1, v = 1e30; this.list.forEach((q, i) => { if (!q.ok || x < q.b0[0] || y < q.b0[1] || z < q.b0[2] || x > q.b1[0] || y > q.b1[1] || z > q.b1[2]) return; const s = (q.b1[0] - q.b0[0]) * (q.b1[1] - q.b0[1]) * (q.b1[2] - q.b0[2]); if (s < v) { v = s; b = i; } }); return b; }
-  dispose() { this.rt.dispose(); this.box.dispose(); this.cubeRT.dispose(); this.quad.material.dispose(); this.quad.dispose(); }
+  dispose() { for (const U of probeUsers) if (U.tB.value === this.box || U.tP.value === this.texture) { U.tP.value = blankArray(); U.tB.value = blankBox(); } this.rt.dispose(); this.box.dispose(); this.cubeRT.dispose(); this.quad.material.dispose(); this.quad.dispose(); }
 }
 
 // ------------------------------------------------------------------ the pass
@@ -183,6 +185,7 @@ export class WetPass extends Pass {
     super(); this.game = game; this.worldPass = worldPass; this.needsSwap = false; this.level = 2; this.off = false; this.A = target(); this.B = target(); this.w = this.h = 4;
     const v2 = () => new THREE.Vector2();
     this.U = { tC: { value: null }, tN: { value: wetNoise() }, tD: { value: null }, tP: { value: blankArray() }, tB: { value: blankBox() }, uFull: { value: v2() }, uSc: { value: v2() }, uVP: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uSky: { value: new THREE.Color(0.2, 0.22, 0.25) }, uNF: { value: v2() }, uFocal: { value: 500 }, uT: { value: 0 }, uDrip: { value: 0 }, uRain: { value: 0 }, uGain: { value: 1.45 }, uSeed: { value: 0 }, uLod: { value: 60 }, uWater: { value: 0 }, uBox: { value: new Array(NB).fill(-1) }, uOut: { value: -1 } };
+    probeUsers.add(this.U);
     this.trace = [0, 22, 40, 11].map((n) => full(this.U, TRACE, { STEPS: n }));
     this.blurV = full({ t: { value: this.A.texture }, uPx: { value: v2() }, uK: { value: 1 }, uMax: { value: 26 } }, BLUR, { TAPS: 7 }); this.blurL = full(this.blurV.material.uniforms, BLUR, { TAPS: 4 }); this.blurH = full({ t: { value: this.B.texture }, uPx: { value: v2() }, uK: { value: 0.22 }, uMax: { value: 7 } }, BLUR, { TAPS: 3 });
     this.over = full({ t: { value: this.A.texture } }, 'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(max(texture2D(t, vUv).rgb, vec3(0.0)), 1.0); }', {}, { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneMinusDstAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
@@ -206,7 +209,7 @@ export class WetPass extends Pass {
     const v = this.blurV.material.uniforms, h = this.blurH.material.uniforms; v.uPx.value.set(0, 1 / H); h.uPx.value.set(1 / this.A.width, 0); renderer.setRenderTarget(this.B); (lite ? this.blurL : this.blurV).render(renderer); renderer.setRenderTarget(this.A); this.blurH.render(renderer);
     renderer.setRenderTarget(out); this.over.render(renderer); renderer.autoClear = ac; if (top < 1) for (const t of cut) if (t) { t.scissor.set(0, 0, t.width, t.height); t.scissorTest = false; }
   }
-  dispose() { this.A.dispose(); this.B.dispose(); for (const q of [...this.trace, this.blurV, this.blurL, this.blurH, this.over]) { q.material.dispose(); q.dispose(); } }
+  dispose() { probeUsers.delete(this.U); this.A.dispose(); this.B.dispose(); for (const q of [...this.trace, this.blurV, this.blurL, this.blurH, this.over]) { q.material.dispose(); q.dispose(); } }
 }
 /** Put the sheets of a map into its scene (call when the map is built). */
 export function addWet(world, list) { if (!list?.length) return null; const m = wetSheets(list); m.userData.rects = list.map((r) => ({ x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, y: r.h ? r.h((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2) : r.y })); world.objects.add(m); (world.wetMeshes ||= []).push(m); return m; }

@@ -363,7 +363,7 @@ export class LightVolume {
     PROP_UNIFORMS.uPropWet.value += (wet - PROP_UNIFORMS.uPropWet.value) * Math.min(1, dt * 0.5); PROP_UNIFORMS.uPropTime.value = this.g.time; FX.uFX.value = this.g.quality?.pbr === false || this.g.world?.ownLight ? 0 : 1;
     FX.uDamp.value = this.g.world?.ownLight || this.world?.wx || this.world?.dampGround === false ? 0 : { clear: 0, overcast: 0.6, fog: 0.8, rain: 1 }[wx?.opts?.weather] ?? 0;   // puddles left by the last rain (not on a map with its own sky: world.wx)
     if (this.g.world?.dampRt) { this.g.world.dampRt.opts = wx?.opts; this.g.world.dampRt.update(this.g, dt); }
-    if (!this.enabled) { if (LV.uLVOn.value) LV.uLVOn.value = 0; return; }
+    if (!this.enabled) { if (LV.uLVOn.value) LV.uLVOn.value = 0; if (this.world) { this.free(); this.world = null; } return; }      // a map without it (dam): let go of the map before
     if (this.world !== this.g.world) this.begin();
     const J = this.job;
     if (J) {

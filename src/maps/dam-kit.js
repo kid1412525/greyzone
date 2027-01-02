@@ -114,6 +114,8 @@ function wireMat() {
 }
 
 // ------------------------------------------------------------ materials (created once, shared by rebuilds)
+// 灯りの丸の霞み。M は区域をまたいで残るので、区域 (w) が見える所で関数を作ると古いダムが丸ごと残る: ここに置く。
+const poolFog = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);\n#endif'); }, poolKey = () => 'dm_pool';
 let MATS = null;
 function loadTex(set, file, srgb) {
   const t = new THREE.TextureLoader().load(ROOT + set + '/' + file + '.jpg');
@@ -701,7 +703,7 @@ export class DamKit {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.pu, 2));
       M.pool = M.pool || new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ffd9a0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 });
-      M.pool.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);\n#endif'); }; M.pool.customProgramCacheKey = () => 'dm_pool';      // light that is added fades out in the haze (the stock fog would add its own colour: white discs without a lamp)
+      M.pool.onBeforeCompile = poolFog; M.pool.customProgramCacheKey = poolKey;      // light that is added fades out in the haze (the stock fog would add its own colour: white discs without a lamp)
       const m = new THREE.Mesh(g, M.pool); m.renderOrder = 2; w.objects.add(m);
     }
     if (this.sp.length) {

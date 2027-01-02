@@ -149,8 +149,10 @@ const hexc = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 
 // ---------------- World ----------------
 const HULL = { genset: 7, spool: 8 };   // models whose boxes are measured layer by layer (look → hull)
+const MAP_PICS = new WeakSet();   // pictures that belong to a map: some maps keep their materials for the next visit, those are sent to the GPU again then (World.freePictures)
 export class World {
   constructor(scene, physics, quality, seed = 1, mapId = 'outskirts', mats = null) {
+    this.texFrom = new THREE.Texture().id;   // pictures made from here to the end of the constructor are this world's own (dispose)
     const before = new Set(scene.children);   // everything this world adds to the scene is removed again by dispose()
     this.mapId = MAP_BUILDERS[mapId] ? mapId : 'outskirts';
     this.ownLight = this.mapId === 'dam';      // brings its own light, lamps, weathering and models: the shared ones stay off
@@ -194,7 +196,7 @@ export class World {
     this.props.build(this.objects);
     if (grassWanted(quality) && (this.grassAt || this.tufts)) this.grass = new GrassField(this, { at: this.grassAt, tufts: this.tufts });   // src/grass-field.js
     SFX.uPudK.value = 1; this.dampRt = this.damp && this.props.on ? new Damp(this, this.damp) : null;   // water on the ground, mirrors, damp air (src/maps/damp.js)
-    this.sceneObjs = scene.children.filter((o) => !before.has(o));
+    this.sceneObjs = scene.children.filter((o) => !before.has(o)); this.texTo = new THREE.Texture().id;
   }
 
   /** Renderer hook (anisotropy, texture pre-upload, shader pre-warm) for the PBR surfaces. */
@@ -205,13 +207,26 @@ export class World {
   /** Remove this world's meshes/lights from the scene (map switch). Physics is cleared by the caller. */
   dispose() {
     this.disposed = true; this.wx?.dispose?.(globalThis.game); this.rt?.dispose?.();   // map with its own light model (src/maps/space-env.js) · map runtime (src/maps/dam.js)
+    const mats = new Set();
     for (const o of this.sceneObjs || []) {
       this.scene.remove(o);
-      o.traverse?.((m) => m.geometry?.dispose());
+      o.traverse?.((m) => { m.geometry?.dispose(); if (m.isInstancedMesh) m.dispose(); for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (x) mats.add(x); });
     }
+    this.freePictures(mats);
+    this.probes?.dispose(); this.probes = null;      // mirrors of the rooms (src/maps/damp.js); space-env.js has dropped its own already
     this.sun?.shadow?.map?.dispose();
     this.sceneObjs = [];
     for (const b of this.propBatches) b.dispose();
+  }
+
+  /** 看板・掲示・刷り文字など、この区域を組み立てた時に作った絵を GPU から外す（外さないと区域を替えるたびに増え続ける）。
+   *  共有の材質 (M) の絵と、組み立ての前からある絵（銃・装備・共有の面）には触らない。消すのは GPU 側の写しだけで、元の絵は残る: どこかでまだ使われていれば次に描く時に送り直される。描画先の絵 (render target) は中身が戻らないので外さない。 */
+  freePictures(mats) {
+    const keep = new Set(), own = new Set();
+    const each = (m, f) => { for (const k in m) if (m[k]?.isTexture) f(m[k]); for (const k in m.uniforms) if (m.uniforms[k]?.value?.isTexture) f(m.uniforms[k].value); };
+    for (const k in this.M) if (this.M[k]?.isMaterial) each(this.M[k], (t) => keep.add(t));
+    for (const m of mats) each(m, (t) => { if (((t.id > this.texFrom && t.id < this.texTo) || MAP_PICS.has(t)) && !t.isRenderTargetTexture && !keep.has(t)) own.add(t); });
+    for (const t of own) { MAP_PICS.add(t); t.dispose(); }
   }
 
   // --- low level ---

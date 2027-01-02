@@ -377,7 +377,8 @@ export class Weather {
     if (this._decorWorld === world) return;
     // world swapped (map select) — drop the previous decor
     for (const o of this._decor || []) o.parent?.remove(o);
-    this._decor = [];
+    for (const o of this._decorOwn || []) o.dispose();
+    this._decor = []; const own = this._decorOwn = [];      // what is made here (the lamp model's own shapes are shared: not in it)
     this._decorWorld = world;
     this.lamps = [];
     this.windowMesh = null;
@@ -393,7 +394,7 @@ export class Weather {
     const poleMat = new THREE.MeshStandardMaterial({ color: '#3b3d3c', roughness: 0.7, metalness: 0.5 });
     const headMat = new THREE.MeshStandardMaterial({ color: '#222', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0, roughness: 0.4 });
     this.lampHeadMat = headMat;
-    const poleGeo = new THREE.CylinderGeometry(0.07, 0.1, 5.2, 6), armGeo = new THREE.BoxGeometry(0.08, 0.08, 1.1), headGeo = new THREE.BoxGeometry(0.42, 0.14, 0.6);
+    const poleGeo = new THREE.CylinderGeometry(0.07, 0.1, 5.2, 6), armGeo = new THREE.BoxGeometry(0.08, 0.08, 1.1), headGeo = new THREE.BoxGeometry(0.42, 0.14, 0.6); own.push(poleGeo, armGeo, headGeo);
     const glowMat = new THREE.SpriteMaterial({ map: haloTexture(), color: new THREE.Color('#ffcf90').multiplyScalar(3.4), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false });
     this.lampGlowMat = glowMat;
     for (const s of spots) {
@@ -439,6 +440,7 @@ export class Weather {
       });
       mesh.frustumCulled = false;
       mesh.visible = false;
+      own.push(tex, mesh.geometry, mesh);
       scene.add(mesh); this._decor.push(mesh);
       this.windowMesh = mesh;
     }
