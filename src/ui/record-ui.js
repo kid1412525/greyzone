@@ -9,6 +9,7 @@ import { itemIcon } from './icons.js';
 import { MASTER, isMasterLive } from '../master-custom.js';
 import { MASTER_REWARDS, ALL_TITLE, masterCount, allMaster } from '../master-record.js';
 import './record.css';
+import { cosmeRecordHTML } from './cosme-ui.js';   // 外観の図鑑
 import { netWorth } from '../stash-box.js';
 import { ITEMS } from '../items.js';
 import { RARITY, rarityOf } from '../rarity.js';
@@ -103,6 +104,7 @@ function collectionHTML(p) {
     </section>
     ${diamondRecordHTML(p)}
     ${masterRecordHTML(p)}
+    ${cosmeRecordHTML(p)}
     <section class="gz-rc-sec"><h4>展示一覧<em>DISPLAY LIST</em><span>緑の行 = 今すぐ飾れる ・ クリックでコレクションルームへ</span></h4><div data-rec-shelf>${shelfListHTML(p, { compact: true })}</div></section>
     <section class="gz-rc-sec"><h4>カテゴリ別<em>BY CATEGORY</em></h4><div class="gz-rc-cats">${cats}</div></section>
     <section class="gz-rc-sec"><h4>ボス討伐<em>BOSS LEDGER</em><span class="gz-rc-bts">${tiers}</span></h4>${bossTableHTML(p)}</section>`;
