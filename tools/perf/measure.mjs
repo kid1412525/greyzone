@@ -1,6 +1,6 @@
 // 性能測定（docs/perf/report.md）。ビルド済みの dist を自分で配り、ヘッドレス Chromium（画面同期なし）で測る。
 //   node tools/perf/measure.mjs <combat|leak|long|alloc|spike> <distDir> <out.json>
-// 環境変数: MAPS=outskirts,metro  ROUNDS=3  MINUTES=8  SPEED=3（long のゲーム内時間の倍率）  BOTS=24
+// 環境変数: MAPS=outskirts,metro  ROUNDS=3  MINUTES=8  SPEED=3（long のゲーム内時間の倍率）  BOTS=24 SIZE=1280x720 QUALITY=medium VSYNC=1（画面同期あり）
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +11,7 @@ import { takeSlot } from '../slot.mjs';
 const [mode, dist, out] = process.argv.slice(2);
 const MAPS = (process.env.MAPS || 'outskirts,facility,metro,harbor,dam,launch,space').split(',');
 const ROUNDS = +(process.env.ROUNDS || 3), MINUTES = +(process.env.MINUTES || 8), SPEED = +(process.env.SPEED || 3), BOTS = +(process.env.BOTS || 24);
+const [W, H] = (process.env.SIZE || '1280x720').split('x').map(Number), VSYNC = !!process.env.VSYNC;
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', glb: 'model/gltf-binary', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', mp3: 'audio/mpeg', ogg: 'audio/ogg', wasm: 'application/wasm', webmanifest: 'application/manifest+json' };
 const server = http.createServer((q, s) => {
   let f = path.join(path.resolve(dist), decodeURIComponent(q.url.split('?')[0]));
@@ -19,12 +20,12 @@ const server = http.createServer((q, s) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 await takeSlot();
-const browser = await chromium.launch({ args: ['--use-angle=metal', '--use-gl=angle', '--ignore-gpu-blocklist', '--enable-gpu', '--disable-frame-rate-limit', '--disable-gpu-vsync', '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ args: ['--use-angle=metal', '--use-gl=angle', '--ignore-gpu-blocklist', '--enable-gpu', ...(VSYNC ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync']), '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required'] });
 const dead = setTimeout(() => { console.error('9 分 40 秒を超えたので打ち切る'); browser.close().finally(() => process.exit(3)); }, 580000);
-const result = { mode, dist: path.basename(dist), load1: os.loadavg()[0].toFixed(1), errors: [] };
+const result = { mode, dist: path.basename(dist), size: `${W}x${H}`, vsync: VSYNC, load1: os.loadavg()[0].toFixed(1), errors: [] };
 const save = () => fs.writeFileSync(out, JSON.stringify(result, null, 1));
 try {
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
   page.on('pageerror', (e) => result.errors.push(String(e.message).slice(0, 200)));
   await page.addInitScript(() => {
     const live = new Set(), si = window.setInterval, ci = window.clearInterval;
@@ -40,9 +41,9 @@ try {
   result.bootMs = Date.now() - t0;
   await page.waitForTimeout(3000);
 
-  await page.evaluate(() => {
+  await page.evaluate((quality) => {
     const g = window.game, sl = (t) => new Promise((r) => setTimeout(r, t));
-    g.settings.autoQuality = false; g.settings.quality = 'medium'; g.applySettings(g.settings);
+    g.settings.autoQuality = false; g.settings.quality = quality || 'medium'; g.applySettings(g.settings);
     const R = g.renderer; R.info.autoReset = false;
     const P = window.__P = { cpu: [] };
     const loop = g.loop; g.loop = function () { const t = performance.now(); loop(); P.cpu.push(performance.now() - t); };   // 1 コマの JS 時間（更新＋描画命令）
@@ -78,7 +79,7 @@ try {
       let objs = 0; for (const s of [g.scene, g.viewScene]) s.traverse(() => objs++);
       return { geo: R.info.memory.geometries, tex: R.info.memory.textures, prog: R.info.programs.length, objs, dom: document.getElementsByTagName('*').length, intervals: window.__intervals(), bots: g.bots.bots.length, boxes: g.phys.boxes.length };
     };
-  });
+  }, process.env.QUALITY);
   const measure = async () => {
     for (let i = 0; i < 2; i++) await cdp.send('HeapProfiler.collectGarbage');
     const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]));
@@ -157,6 +158,14 @@ try {
       save(); console.log(map, JSON.stringify(result.maps[map]));
       await page.evaluate(async () => { window.game.endRaid('survived', { extractName: 'test' }); await new Promise((r) => setTimeout(r, 1500)); });
     }
+  } else if (mode === 'trace') {   // 長いコマの中身を Chrome のトレースで調べる（GC・GPU 待ち・関数）
+    await page.evaluate((m) => window.__P.sortie(m), MAPS[0]);
+    await page.evaluate(async (n) => { window.__P.crowd(n); await window.__P.frames(90); }, BOTS);
+    const raw = out.replace(/\.json$/, '') + '.trace.json';
+    await browser.startTracing(page, { path: raw, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8', 'v8.execute', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.cpu_profiler', 'blink.user_timing', 'gpu', 'toplevel'] });
+    await page.evaluate(async () => { const P = window.__P, yaw = window.game.player.yaw; await P.frames(900, (i) => { performance.mark('f' + i); window.game.player.yaw = yaw + Math.sin(i / 60) * 0.35; if (i % 12 === 0) P.fire(); }); });
+    await browser.stopTracing();
+    result.trace = raw; save(); console.log(raw);
   } else if (mode === 'alloc') {
     await page.evaluate((m) => window.__P.sortie(m), MAPS[0]);
     await page.evaluate(async (n) => { window.__P.crowd(n); await window.__P.frames(200); }, BOTS);
