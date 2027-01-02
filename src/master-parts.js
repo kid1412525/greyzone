@@ -33,9 +33,9 @@ export const MASTER_PARTS = {
 };
 
 // 完成条件が「サイトとタクティカル以外の全部位」になって足りなくなった4点（2027-01-02）。値段と入手方法は案（確認用/MASTER/追加パーツ仕様.md）。
-// 3D は未制作で、mesh を持たず汎用の形を仮に使う。added: 一式の威力の段には数えない。威力の加点はなし
+// added: 一式の威力の段には数えない。威力の加点はなし
 // （紅蜂の銃身だけは、普通の銃身に負けないよう、紅蜂に付く普通の銃身の最大 +7% と同じ値）。
-const A = (...a) => { const p = P(...a); delete p.mesh; p.added = true; return p; };
+const A = (...a) => ({ ...P(...a), added: true });
 export const ADDED_PARTS = {
   md_m7_mag: A('w_m7', 'mag', 'extmag', '湧泉', 'M7専用 50連マガジン「湧泉」', { ...cal('w_m7'), magAdd: 25, reloadMul: 0.9, ergo: 4, balance: 4, w: 1, h: 2 }, '尽きない泉のように弾を送る、M7専用の大容量弾倉。'),
   br_kb_x: A('w_kb', 'barrel', 'barrel_match', '毒腺', '紅蜂専用 銃身「毒腺」', { ...BAR, dmgMul: 1.07, rangeMul: 1.3, recoil: 0.9 }, '針に毒を送るように弾を加速させる、紅蜂専用の銃身。'),

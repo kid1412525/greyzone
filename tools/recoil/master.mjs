@@ -1,4 +1,5 @@
 // MASTER CUSTOM の判定・一式ボーナス・反動10%（本物の mods.js と player.js）。test.mjs が呼ぶ。
+import { existsSync } from 'node:fs';
 import { ITEMS, run, seed, mods } from './rig.mjs';
 const MC = await import('../../src/master-custom.js');
 const { MASTER_PARTS, MASTER_FORGE } = await import('../../src/master-parts.js');
@@ -13,7 +14,7 @@ export default function (ok) {
   ok('MASTER: 公開している', MC.MASTER_LIVE === true && MC.isMasterLive());
   ok('MASTER: 専用部品19点（新3丁の15点と追加の4点）がゲームの品一覧に入っている', Object.keys(MASTER_PARTS).length === 19 && Object.keys(MASTER_PARTS).every((k) => ITEMS[k]?.mcPart && !ITEMS[k].retired));
   const P19 = Object.entries(MASTER_PARTS), P15 = P19.filter(([, m]) => !m.added);
-  ok('MASTER: 追加の4点は仮の汎用の形（専用の3Dは未制作）', P19.length - P15.length === 4 && P19.every(([, m]) => !m.added || (m.model && !m.mesh)));
+  ok('MASTER: 追加の4点も専用の3Dを持つ（近景用と遠景用の両方）', P19.length - P15.length === 4 && P19.every(([, m]) => !m.added || (/^x_/.test(m.mesh) && ['', '_lo'].every((e) => existsSync(new URL(`../../public/models/mods/${m.mesh}${e}.glb`, import.meta.url))))));
   ok('MASTER: 新3丁の15点とも専用のモデル（手元用と軽い版）がある', P15.every(([, m]) => PART_FILES.includes(m.mesh) && TWO_PARTS.has(m.mesh)), P15.filter(([, m]) => !TWO_PARTS.has(m.mesh)).map(([k]) => k).join(' '));
   ok('MASTER: 19点とも値段の表に行があり、店に並ばない', P19.every(([k, m]) => m.noTrade && ECON_TABLE[k] && ECON_TABLE[k][1] === null && ECON_TABLE[k][2] === 41800 && ECON_TABLE[k][3] === 5));
   ok('MASTER: 19点は討伐工房に出る', P19.every(([k]) => FORGE.filter((r) => r.part === k).length === 1));

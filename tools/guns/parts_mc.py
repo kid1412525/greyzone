@@ -411,6 +411,104 @@ def x_yoiyami_stock():
     g.use('touch', (-16, 42, 110), (-16, 42, 140), r=6, k=.7, only='bars'); to_origin(g, (0, 45, 118.5)); return done(g)
 
 
+# ==== 追加の4点（完成の条件が全部位になって足した物）: M7 湧泉、紅蜂 毒腺・大顎、宵闇 忍び手
+def x_m7_mag():
+    """湧泉: 二本の箱を背中合わせに抱いた幅広の五十連。肩で張り出し、下は雫の形にしぼって金の底板で受ける。横の縦窓に残弾、雫から広がる波紋"""
+    import m7; from m7 import Y, Z, BROWN
+    g = Gun('x_m7_mag'); m7.magazine(g); g.p = [p for p in g.p if p.name not in ('magazine', 'floor plate')]; g.marks = []; A = g.add
+    z0, z1, zc = Z(3320), Z(3818), Z(3569); ys, yd = -37.5, -118.0      # 前・後ろ・中心、肩の高さ、雫の始まり
+    neck = ext([(z0, 30, 1), (z1, 30, 1), (z1, -60, 1), (z0, -60, 1)], 'x', -12.3, 12.3, 2.4).cut(box(-10.2, 10.2, -24, 60, z0 + 2.2, z1 - 2.2, 1.2), .5)
+    side = spl([(z0 - 1.6, ys, 3), (z0 - 1.6, -70), (z0 - .8, -100), (z0 + 5, -121), (z0 + 19, -140), (zc - 5, -152.5), (zc + 8, -155.0), (zc + 20, -150), (z1 - 8, -133), (z1 + .6, -112), (z1 + 1.8, -90), (z1 + 1.6, -66), (z1 + 1.6, ys, 3)], 3)
+    W = lambda y: 12.6 + 10.2 * smooth((-37.0 - y) / 13) - 8.6 * smooth((-116.0 - y) / 40) ** 1.4
+    b = ext(side, 'x', -24, 24, 7.5).warp(lambda x, y, z: (x * 24 / W(y), y, z), 'wakiw')
+    b = b.cut(ext(path([(z0 - 20, 40), (z1 + 20, 40), (z1 + 20, ys), (z0 - 20, ys)]), 'x', -40, 40, .1), .8)
+    b = b.cut(cap((0, 0, z0 - 4.6), (0, -128, z0 - 3.4), 5.4).mir(), 1.6).cut(cap((0, 0, z1 + 5.0), (0, -122, z1 + 4.6), 5.4), 1.6)      # 二本の箱の合わせ目
+    win = ext(slot(zc + 21, -52, zc + 21, -106, 5.4), 'x', 15.5, 40, .3); wl = ext(slot(zc + 21, -52, zc + 21, -106, 7.6), 'x', 15.5, 40, .3)
+    cx, cy = zc - 4, -124.0      # 波紋の中心
+    def rip(x, y, z): r_ = hyp(z - cx, (y - cy) * .92); return -1.0 * smooth((mx.abs(x) - 9) / 2) * smooth((r_ - 13) / 2) * smooth((66 - r_) / 8) * mx.maximum(0, mx.cos((r_ - 17) * 2 * math.pi / 9.6)) ** 5 * (1 - smooth((z - (zc + 1)) / 2)) * smooth((-44 - y) / 3)
+    b = b.cut(win.mir(), .8).bump(rip, 'wakir', 1.1)
+    low = half('y', -139.0, -1)
+    A('magazine', b.both(half('y', -138.4, 1), .5).fuse(neck, 1.4), 'poly', part='mag', h=.34, tol=.06, dens=1.1, col=BROWN, wear=.35, hand=.4)
+    A('drop foot', b.both(low, .6).grow(.45), 'brasst', part='mag', h=.26, tol=.05, dens=1.2, **GOLDM)
+    rim = wl.cut(win.grow(.1), .1).both(b.grow(.55), .2); A('window rim', rim.mir(), 'brasst', part='mag', h=.2, tol=.045, dens=1.4, **GOLDM)
+    for i in range(6): A(f'column{i}', cyl('z', (0, -54.5 - 10.6 * i), 5.2, zc + 10, zc + 33, .6).move(13.2, 0, 0).mir(), 'brass', part='mag', h=.3, dens=.8)
+    for i, t in enumerate(('40', '30', '20')): g.marks.append(Mark('magazine', at=(-22.8, -58 - 19 * i, zc + 8.5), size=(7, 4), items=[('t', t, 0, 0, 2.9, 'din')], depth=.2, **{**ENG, 'fill': (.36, .25, .10)}, **L))
+    tag(g, 'magazine', -22.8, -56.0, zc - 20, [('t', '湧泉', 0, 0, 7.4, 'jp')], (20, 9), depth=.35); tag(g, 'magazine', 22.8, -56.0, zc - 20, [('t', '6.8   50', 0, 0, 4.2, 'din')], (22, 6), depth=.3)
+    g.use('touch', (0, -150, zc), r=20, k=.7, only='drop foot'); g.use('hand', (0, -95, zc), r=40, k=.4); to_origin(g, (0, 30, Z(3570)))
+    for i, p in enumerate(g.p): p.i = i; p.part = 'body' if p.part == 'mag' else p.part
+    g.parent = {}; return done(g)
+
+
+from lib_b import OXBLOOD
+BEER = dict(col=OXBLOOD, own=True, ro=.42, me=.82, scr=.3, tone=.05)      # 紅蜂の胴と同じ赤
+def x_kb_barrel():
+    """毒腺: 蜂の腹のようにふくらんだ節の中で熱を逃がし、そこから針が細くのびる。黒と赤の節が交互に重なる"""
+    import kb
+    g = Gun('x_kb_barrel'); A = g.add; c = (0, 0); E = -140.0
+    A('root', lathe([(24, 0), (24, 7.8), (-2, 7.8), (-2, 12.6, .6), (-7, 13.4, .8), (-7, 0)], 'z', c).cut(cyl('z', c, 5.0, -20, 60, .1), .2), 'phos', h=.28, tol=.06, dens=1.1)
+    S_ = [(-6.5, 11.5, 15.6), (-16.0, 14.6, 18.2), (-26.5, 16.2, 18.9), (-37.0, 15.8, 17.6), (-47.0, 13.6, 14.8), (-56.0, 10.6, 11.4)]; L_ = [9.9, 10.9, 10.9, 10.4, 9.4, 8.0]      # 節: 前の端が次の節の下へもぐる
+    for i, ((z, a, r), l) in enumerate(zip(S_, L_)):
+        q = lathe([(z, 0), (z, r - 1.1, 1.0), (z - 2.2, r, 1.6), (z - l * .55, r - .35, 6), (z - l, r - 2.6, .8), (z - l, 0)], 'z', c).cut(cyl('z', c, 7.4, -100, 20, .1), .2)
+        if 0 < i < 5:
+            for k in range(8): q = q.cut(ext(slot(z - 3.6, 0, z - l + 3.2, 0, 1.5), 'x', 8, 40, .2).rot('z', 45 * k + 22.5), .5)      # 熱を逃がす穴
+        A(f'segment{i}', q, 'phos' if i % 2 == 0 else 'satin', h=.26, tol=.05, dens=1.3, sides=72, **({} if i % 2 == 0 else BEER))
+    A('core', lathe([(-8, 0), (-8, 8.0), (-60, 8.0), (-60, 0)], 'z', c).cut(cyl('z', c, 3.0, -80, 0, .1), .1), 'brasst', h=.4, dens=.6, **GOLDM)
+    nd = lathe([(-58, 0), (-58, 9.6, .8), (-66, 8.2, 8), (-82, 6.9), (-100, 5.8), (-120, 4.9), (E + 1.0, 4.3, .5), (E, 3.8), (E, 0)], 'z', c).cut(lathe([(E - 5, 4.2), (E + .8, 2.7), (E + 1.2, 2.2), (-58, 2.2)], 'z', c), .15)
+    for k in range(3): nd = nd.cut(cap((0, 10.4, -70), (0, 7.5, -112), 3.3).rot('z', 120 * k + 60), .5)      # 針のみぞ
+    A('needle', nd, 'phos', h=.24, tol=.045, dens=1.5, sides=64, soot=lambda P, N: .6 * ss(E + 18, E, P[:, 2]))
+    A('sting ring', tube('z', c, 8.3, 5.0, E + 39, E + 42.5, .5), 'brasst', h=.2, tol=.045, sides=56, dens=1.3, **GOLDM); A('tip ring', tube('z', c, 5.35, 3.8, E + 7.6, E + 9.4, .35), 'satin', h=.18, sides=56, dens=1.3, **BEER)
+    A('waist ring', tube('z', c, 13.9, 11.0, -5.4, -3.2, .4), 'brasst', h=.2, sides=64, dens=1.2, **GOLDM)
+    return done(g, muzzle=(0, 0, E))
+
+
+def x_kb_grip():
+    """大顎: 左右の顎が下で前後に噛み合う、中の抜けた前握り。内側に歯の列、根元に赤い関節の軸"""
+    from parts_fg import clamp
+    import kb
+    g = Gun('x_kb_grip'); A = g.add; clamp(g, -19, 19, 14.2, -8.0, col=lin(46, 45, 44), screws=(0,))
+    A('head', ext(sym([(13.6, -6.5, 1), (17.6, -13.0, 5), (15.6, -21.5, 5), (5, -19.0, 5), (0, -17.0, 8)]), 'z', -11.5, 11.5, 2.4), 'phos', h=.28, tol=.06, dens=1.1)
+    o = spl([(7.6, -12, 2), (16.2, -13.0, 4), (20.4, -26), (21.6, -42), (20.4, -58), (16.0, -74), (8.6, -87), (-1.0, -95.5), (-8.5, -98.0, 1.0), (-3.0, -90.5), (3.0, -81), (7.8, -69), (10.6, -55), (11.2, -41), (9.8, -28), (7.0, -20, 3)], 3)
+    teeth = None
+    for i in range(6):
+        y = -30.0 - 8.6 * i; xi = 11.0 - .0042 * (y + 42) ** 2; q = ext([(xi + 2.4, y + 3.3), (xi - 4.0 + .25 * i, y - 1.6, .5), (xi + 2.0, y - 3.3)], 'z', -5.2, 5.2, 1.2); teeth = q if teeth is None else teeth | q
+    zw = lambda y: 1.0 - .34 * smooth((-46 - y) / 46)
+    for sx, nm in ((1, 'right'), (-1, 'left')):
+        j = ext(o, 'z', -14.5, 14.5, 4.6).warp(lambda x, y, z: (x, y, z / zw(y)), 'agoz')
+        j = j.cut(box(-40, 3.0, -120, -76, -.5 if sx > 0 else -40, 40 if sx > 0 else .5, .6), 1.2)      # 先は前後に半分ずつ、互いの横を通る
+        gv = lambda x, y, z: -.55 * smooth((x - 12.5 + .004 * (y + 42) ** 2) / 2) * smooth((-28 - y) / 3) * smooth((y + 84) / 3) * (.5 - .5 * mx.cos((y + mx.abs(z) * .45) * 2 * math.pi / 4.2))
+        t = teeth if sx > 0 else teeth.flip('x'); f = j.bump(gv, 'agog')
+        A(f'{nm} jaw', j if sx > 0 else j.flip('x'), 'poly', fine=f if sx > 0 else f.flip('x'), h=.32, tol=.055, dens=1.3, col=lin(45, 42, 42), hand=.5, wear=.35)
+        A(f'{nm} teeth', t, 'satin', h=.22, tol=.045, dens=1.3, **BEER)
+        A(f'{nm} pin', cyl('z', (sx * 11.6, -14.6), 4.0, -16.2, 16.2, .9).cut(box(sx * 11.6 - 4, sx * 11.6 + 4, -15.2, -14.0, -20, -15.4, .1), .2).cut(box(sx * 11.6 - 4, sx * 11.6 + 4, -15.2, -14.0, 15.4, 20, .1), .2), 'satin', h=.2, tol=.045, sides=48, dens=1.4, **BEER)
+        A(f'{nm} pin ring', tube('z', (sx * 11.6, -14.6), 5.5, 4.0, 11.0, 15.0, .5) | tube('z', (sx * 11.6, -14.6), 5.5, 4.0, -15.0, -11.0, .5), 'brasst', h=.2, sides=48, dens=1.2, **GOLDM)
+    tag(g, 'clamp', -14.2, -.4, -10.6, [('t', '大顎', 0, 0, 4.4, 'jp')], (12, 6), depth=.25)
+    g.use('hand', (0, -54, 0), r=34, k=.6); g.use('touch', (0, -94, 0), r=10, k=.8); return done(g, hand=(0, -50, 0))
+
+
+SHINO = dict(col=np.array([.020, .018, .030]), own=True, ro=.62, me=.25, tone=.10, scr=.25)      # 艶のない鉄
+def x_yoiyami_pg():
+    """忍び手: 手甲の握り。布を斜めに巻き、前に指のみぞ、親指の付け根を覆う板が後ろへ伸びる。金具はどれも光らない"""
+    from parts_pg import Side, body, frame
+    g = Gun('x_yoiyami_pg'); A = g.add; t, u = frame()
+    o = Side([(-16.4, 0, .6), (-15.4, -11), (-11.8, -19), (-6.4, -27.5), (-6.2, -33.5), (-1.2, -40), (-2.6, -46.5), (-1.8, -53), (3.6, -59.5), (2.6, -66), (3.8, -72.5), (9.4, -79), (11.6, -92.5, 3), (46.8, -98.5, 3), (46.4, -84), (43.6, -68), (39.4, -52), (34.6, -37), (30.2, -22), (28.0, -10), (27.2, 0, .8)], 2.2)
+    hw = lambda y, z: 15.0 - .6 * smooth((y + 18) / 14) + 1.2 * mx.exp(-((y + 52) / 20.0) ** 2) * smooth((u(y, z) - 12) / 10) - 1.6 * smooth((-80 - y) / 12)
+    s = body(o, hw, 'shinob', 9.5, 17.0); pit = 12.5
+    def wrap(x, y, z):      # 布の帯: 下の帯が上の帯の下から出る。左右で逆の傾き
+        q = (t(y, z) + .62 * (u(y, z) - 18) * mx.where(x > 0, 1.0, -1.0) * smooth((mx.abs(x) - 2) / 6)) / pit; e = q - mx.floor(q); return (-1.25 * mx.minimum(e / .88, 1.0) + 1.25 * smooth((e - .88) / .12)) * smooth((-15 - y) / 3) * smooth((y + 89) / 3)
+    weave = lambda x, y, z: -.20 * (.5 + .5 * mx.cos(y * 2 * math.pi / 1.5) * mx.cos((z + x) * 2 * math.pi / 1.5)) * smooth((-15 - y) / 3) * smooth((y + 89) / 3)
+    s = s.bump(wrap, 'shinow2', 1.3); A('wrapped grip', s, 'rubber', fine=s.bump(weave, 'shinoc'), h=.4, tol=.10, dens=1.3, hand=.5, **{**CLOTH, 'col': CLOTH['col'] * .62})
+    # 手の甲の覆い: 親指の股の上へ少しだけ出る三枚重ねの板（長くすると手を突き抜ける）
+    for i, (P, x1) in enumerate((([(14, 1.0, 1), (27, 1.0, 1), (32, .2, 2), (33, -3.0, 2), (29, -6.6, 3), (24, -8.5, 3), (14, -9.5, 2)], 15.4), ([(28, .7, 1), (35.5, .2, 2), (37.5, -2.2, 1.4), (34, -4.6, 2), (28, -5.2, 1)], 13.6), ([(33, .3, 1), (40, .6, 1.4), (41.5, -1.0, 1), (38, -3.0, 1.4), (33, -3.4, 1)], 11.4))):
+        A(f'guard{i}', ext(P, 'x', -x1, x1, 3.6), 'anod', h=.28, tol=.055, dens=1.2, col=lin(37, 35, 46), wear=.16, chip=.1)
+    for sx in (-1, 1):
+        for i, (y, z) in enumerate(((-4.0, 24.0),)): A(f'rivet{i}{sx}', cyl('x', (y, z), 2.5, *sorted((sx * 12.0, sx * 16.3)), .8), 'phosd', h=.18, dens=1.3, **SHINO)
+        A(f'moon{sx}', crescent('x', (-5.6, 4.0), 5.0, (1.0, 2.3), *sorted((sx * 12.0, sx * 15.7)), 4.1), 'brasst', h=.2, tol=.045, dens=1.4, **{**GOLDM, 'col': np.array([.20, .145, .065]), 'ro': .55})
+    A('thumb cord', ext(path([(-17.6, 0), (29.5, 0), (29.5, 3.4), (-17.6, 3.4)], .8), 'x', -15.9, 15.9, 1.0).move(0, -15.6, 0).both(s.grow(1.5), .8), 'rubber', h=.26, tol=.05, dens=1.2, **{**CLOTH, 'col': np.array([.040, .020, .072])})
+    A('foot', s.both(half('y', -91.0, -1), .3).grow(.8), 'phosd', h=.26, tol=.05, dens=1.1, **SHINO)
+    tag(g, 'guard0', -15.4, -3.9, 17.5, [('t', '忍', 0, 0, 5.0, 'jp')], (7, 7), depth=.3)
+    g.use('hand', (0, -50, 24), r=36, k=.6); return done(g)
+
+
 # ================================================================ 銃に着せて見る（焼かない）
 def _dress(g, hide, P, names=()):
     g.p = [p for p in g.p if p.part not in hide and p.name not in names]; have = {p.name for p in g.p}; g.marks = [m for m in g.marks if m.piece in have]
@@ -436,5 +534,11 @@ def dressed_hakko2():      # 消音器なし
     return _dress(mk22.build(), ('barrel', 'mdev', 'pgrip', 'stock'), [(x_hakko_barrel, (0, 50, -600)), (x_hakko_grip, (0, 24.4, -380)), (x_hakko_pg, (0, -12.2, 70)), (x_hakko_stock, (0, 50, 150))])
 def dressed_yoiyami(supp=True):
     import mp5
-    g = mp5.build_sd(); return _dress(g, ('barrel', 'mdev', 'mag', 'mag_rounds', 'mag_follower', 'stock', 'rail_l', 'cover_b'), ([(x_yoiyami_supp, (0, 48, -507.5))] if supp else []) + [(x_yoiyami_barrel, (0, 45, -308)), (x_yoiyami_grip, (0, 12.4, -222)), (x_yoiyami_mag, (0, 0, -103)), (x_yoiyami_stock, (0, 45, 118.5))])
+    g = mp5.build_sd(); return _dress(g, ('barrel', 'mdev', 'pgrip', 'pgrip', 'pgrip', 'pgrip', 'pgrip', 'mag', 'mag_rounds', 'mag_follower', 'stock', 'rail_l', 'cover_b'), ([(x_yoiyami_supp, (0, 48, -507.5))] if supp else []) + [(x_yoiyami_barrel, (0, 45, -308)), (x_yoiyami_grip, (0, 12.4, -222)), (x_yoiyami_pg, (0, -13, 22)), (x_yoiyami_mag, (0, 0, -103)), (x_yoiyami_stock, (0, 45, 118.5))])
 def dressed_yoiyami2(): return dressed_yoiyami(False)
+def dressed_m7():
+    import m7, parts_m7 as q
+    return _dress(m7.build(), ('mag', 'mag_rounds', 'mag_follower', 'pgrip', 'rail_l'), [(x_m7_mag, (0, 30, m7.Z(3570))), (q.x_m7_pg, (0, m7.Y(1122), m7.Z(4400))), (q.x_m7_grip, (0, m7.Y(915.5) - 9.8, -265))])
+def dressed_kb():
+    import kb, parts_b as q
+    return _dress(kb.build(), ('barrel', 'mdev'), [(x_kb_barrel, (0, 50, -214)), (x_kb_grip, (0, 13.2, -162)), (q.x_kb_tac, (-39, 89.5, -136))])
