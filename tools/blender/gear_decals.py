@@ -154,6 +154,15 @@ def dial_reiji(im, d):
     for i in range(12): x, y = X(math.tau * i / 12, 134); d.text((x, y), '0' if i == 0 else str(60 - i * 5), font=font('din', 46 if i % 3 == 0 else 34), fill=r_ if i == 0 else c, anchor='mm')
 @reg(420, 110)
 def tape_reiji(im, d): txt(d, (210, 40), '発射管制  零時', font('jp', 46), (222, 218, 204, 255)); txt(d, (210, 92), 'COMMAND LINK  T-00:09', font('din', 36), (222, 218, 204, 255))
+@reg(400, 260)
+def dial_kodama(im, d):
+    """The level meter of the listening device: an arc of strokes, the last third in red, the needle a little over the middle."""
+    c = (34, 34, 28, 255); r_ = (170, 40, 24, 255); d.rounded_rectangle([2 * K, 2 * K, 398 * K, 258 * K], 16 * K, fill=(220, 212, 184, 255)); X = lambda a, r: ((200 + r * math.sin(a)) * K, (236 - r * math.cos(a)) * K); d.arc([38 * K, 74 * K, 362 * K, 398 * K], 218, 290, fill=c, width=4 * K); d.arc([38 * K, 74 * K, 362 * K, 398 * K], 290, 322, fill=r_, width=12 * K)
+    for i in range(21): a = math.radians(-52 + i * 5.2); d.line([X(a, 162), X(a, 190 if i % 5 == 0 else 178)], fill=r_ if i > 13 else c, width=(6 if i % 5 == 0 else 3) * K)
+    for i, t in enumerate(('0', '2', '4', '7', '10')): x, y = X(math.radians(-52 + i * 26), 206); d.text((x, y), t, font=font('din', 34), fill=r_ if i > 2 else c, anchor='mm')
+    txt(d, (200, 150), '漏水音', font('jp', 30), c); d.line([X(math.radians(12), 22), X(math.radians(12), 184)], fill=r_, width=5 * K); d.ellipse([186 * K, 222 * K, 214 * K, 250 * K], fill=c)
+@reg(420, 110)
+def tape_kodama(im, d): txt(d, (210, 40), '堤体監視  木霊', font('jp', 46), (214, 206, 176, 255)); txt(d, (210, 92), 'LEAK LISTENER  No. 4', font('din', 36), (214, 206, 176, 255))
 @reg(420, 120)
 def tape_rashin(im, d): txt(d, (210, 40), '磁気遮蔽', font('jp', 50), (232, 224, 204, 255)); txt(d, (210, 94), 'MU-METAL CASE  No. 08', font('din', 36), (232, 224, 204, 255))
 @reg(300, 200)

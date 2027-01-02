@@ -255,6 +255,12 @@ export const LOOK = {
     const out = [{ ...p('b_overall', { 1: '#a39a78', 2: '#a39a78', 3: '#8d8465', 4: '#2a241c', 5: glove('#7a4f22') }), weave: 2 }, p('h_balaclava', '#14120f'), p('belt_overall', { 1: '#3a2a1a', 2: '#3a2a1a', 3: '#a88442' })]; gloved(out, '#7a4f22');
     return body({ bind: 'overall', list: out }, r, { build: [1.09, { wide: 1.18, chest: [1.18, 1.16], belly: [1.18, 1.28], hips: [1.14, 1.14], arm: 1.22, leg: 1.16, neck: 1.14 }], stand: { ready: 1 }, dirt: [0.5, 0.65], more: { wide: 1.6, neck: 0.02, kneel: 0 } });
   },
+  /** 「木霊」: a rubber rain suit in moss green, hood up over a gas mask (two listening horns, amplifier, rod: boss-kodama.js); his patrol in grey green work clothes with pale helmets and ochre bands. */
+  listener(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#565e4c', pants: '#363d37', gloves: '#2a2c28', armour: '#3c4438', helmet: '#b3ad92', rig: '#3a4136', bag: '#4a5142', band: '#b88a2c', both: true, boots: '#1b1c1a', noHat: true, high: 1, body: { build: { mid: 2, tall: 1, square: 1 }, dirt: [0.5, 0.75] } }); if (!o.has) o.list.push(p('hm_bump', { 1: '#b3ad92', 3: DARK })); o.list.push(p('facecloth', '#4a5046')); return o; }
+    const out = [{ ...p('b_overall', { 1: '#3f4e35', 2: '#3f4e35', 3: '#37452f', 4: '#17181a', 5: glove('#26301f') }), weave: 2 }, p('h_balaclava', '#14150f'), p('gasmask', { 0: '#3a3d36' }), p('hood', '#43523a'), p('belt_overall', { 1: '#1d1a15', 2: '#1d1a15', 3: '#a88442' })]; gloved(out, '#26281f');
+    return body({ bind: 'overall', list: out }, r, { build: [1.08, { wide: 1.10, chest: [1.08, 1.08], belly: [1.06, 1.12], hips: [1.08, 1.08], arm: 1.12, leg: 1.10, neck: 1.06 }], stand: { ready: 1 }, dirt: [0.5, 0.65], more: { kneel: 0 } });
+  },
   /** 「野分」: a pale blue storm coat, hood up, orange scarf, snow goggles (mast, cups and balloons: boss-nowaki.js); his observers in the same blue, darker. */
   weather(b, boss, r) {
     if (!boss) { const o = soldier(b, r, { top: '#4c6a7a', pants: '#39434a', gloves: '#2c2f31', armour: '#3a444a', helmet: '#b9b8ae', rig: '#353e43', bag: '#4a555a', band: '#c2552a', both: true, boots: '#1d1e1f', noHat: true, high: 1, body: { build: { mid: 2, tall: 2, small: 1 }, dirt: [0.35, 0.6] } }); if (!o.has) o.list.push(p('hood', '#4c6a7a')); o.list.push(p('facecloth', '#2e383e')); return o; }

@@ -1,4 +1,4 @@
-// B1 ボスの持ち場と記録: どのボスも1マップだけ・各マップ3体以上・通常出撃の抽選も混ざらない。「零時」の報酬・図鑑・実績・遺品、射場の討伐タイムの分け方。
+// B1 ボスの持ち場と記録: どのボスも1マップだけ・各マップ3体以上・通常出撃の抽選も混ざらない。「零時」「木霊」の報酬・図鑑・実績・遺品、射場とダムの討伐タイムの分け方。「木霊」の聞き分け。
 import { test, done, assert, Profile, ITEMS, load, newItem, Inv } from './h.mjs';
 const { BOSSES, LOOT, BOSS_BAG, AI, rollBossIds } = await load('bosses.js'), BR = await load('boss-raid.js'), RU = await load('boss-rules.js'), { KINDS } = await load('bots.js');
 const { MAP_ORDER } = await load('maps/index.js'), C = await load('collection.js'), F = await load('boss-forge.js'), A = await load('achievements.js'), { BOSS_KINDS } = await load('goals.js'), { LOOK } = await load('chars/wardrobe.js');
@@ -26,15 +26,33 @@ await test('図鑑・記録・実績に自動で入る', () => {
 });
 await test('「零時」の品はセーブを往復しても残る', () => { const p = Profile.starter(); p.stash.autoAdd(newItem('l_reiji')); p.stash.autoAdd(newItem('bp_reiji')); const q = Profile.fromJSON(JSON.parse(JSON.stringify(p.toJSON()))); for (const id of ['l_reiji', 'bp_reiji']) assert.ok(q.stash.items.some((i) => i.id === id), id); });
 
-await test('討伐タイムの鍵: 射場だけ新しい条件、ほかは今までどおり', () => { assert.equal(RU.brKey('launch'), 'launch@2'); for (const m of MAP_ORDER) if (m !== 'launch') assert.equal(RU.brKey(m), m); assert.equal(RU.brMapOf('launch'), null); assert.equal(RU.brMapOf('launch@2'), 'launch'); assert.equal(RU.brMapOf('dam'), 'dam'); });
+await test('「木霊」はダムだけに出る（通常出撃でも実際に選ばれる）', () => { assert.deepEqual(at.kdm, [['dam', 'EXTRA']]); let n = 0; for (let i = 0; i < 2000; i++) n += rollBossIds('dam').includes('kdm'); assert.ok(n > 200, String(n)); });
+await test('「木霊」: 戦い方・服・名前・護衛がそろい、遺品は必ず1つ落ち、ほかの品と同じ枠', () => {
+  const d = BOSSES.kdm; assert.ok(AI[d.ai] && LOOK[d.look] && BOSS_KINDS[d.kind] === '木霊' && KINDS[d.escortKind]); for (const k of ['engage', 'cast', 'thing', 'hit', 'horn', 'deaf', 'mend', 'angry', 'hurt', 'loss']) assert.ok(d.lines[k]?.length, k);
+  for (let i = 0; i < 200; i++) { const L = []; LOOT.kdm({ put: (id) => { assert.ok(ITEMS[id], id); L.push(id); } }); assert.equal(L.filter((x) => x === 'l_kodama').length, 1); }
+  assert.equal(BOSS_BAG.kdm, 'bp_kodama'); assert.equal(ITEMS.bp_kodama.type, 'backpack'); for (const k of ['l_kodama', 'bp_kodama']) assert.ok(ITEMS[k].bossOnly); const v = (id) => Inv.itemValue(newItem(id)); assert.equal(v('l_kodama'), v('l_reiji')); assert.equal(v('bp_kodama'), v('bp_reiji')); assert.ok(F.RELICS.includes('l_kodama'));
+});
+await test('「木霊」: 図鑑・記録・実績に入り、品はセーブを往復しても残る', () => {
+  const p = Profile.starter(); C.collectBossKill(p, 'kdm', 'normal', 88); const e = C.bossCollection(p).find((x) => x.id === 'kdm'); assert.equal(e.name, '木霊'); assert.equal(e.map, 'dam'); assert.ok((A.ACHIEVEMENTS || A.ACHS || []).some((x) => x.id === 'bossKdm'));
+  const n = F.have(p, 'relic'); p.stash.autoAdd(newItem('l_kodama')); p.stash.autoAdd(newItem('bp_kodama')); assert.equal(F.have(p, 'relic'), n + 1); const q = Profile.fromJSON(JSON.parse(JSON.stringify(p.toJSON()))); for (const id of ['l_kodama', 'bp_kodama']) assert.ok(q.stash.items.some((i) => i.id === id), id);
+});
+await test('「木霊」の耳: しゃがみ歩きは聞こえず、歩き・走り・銃声・投げた物は聞こえる。両方のラッパを失うと何も聞こえない', () => {
+  const P = { pos: { x: 14, y: 0, z: 0 }, alive: true }, heard = []; const b = { alive: true, pos: { x: 0, y: 0, z: 0 }, health: { total: 100, max: 100 }, state: 'patrol', hostileTo: () => true, hear: (p) => heard.push(p), game: { time: 10, player: P, phys: { groundAt: () => 0 }, throwables: { live: [] } } }, c = { squad: { bark() {} } };
+  const last = () => c.ears[0] && [c.ears[0].k, Math.round(c.ears[0].x)], step = (r) => { c.ears.length = 0; b.hear(P.pos, r, P); return last(); }; AI.listen(c, b, 0.016); assert.equal(c.hark, true);
+  assert.equal(step(3), undefined); assert.deepEqual(step(8), ['step', 14]); assert.deepEqual(step(18), ['step', 14]); assert.deepEqual(step(90), ['shot', 14]); P.pos.x = 30; assert.equal(step(8), undefined); assert.deepEqual(step(18), ['step', 30]);
+  c.ears.length = 0; b.game.throwables.live.push({ alive: true, bounces: 1, pos: { x: -20, y: 0, z: 5 }, thrower: P }); AI.listen(c, b, 0.016); assert.deepEqual(last(), ['thing', -20]); c.horns[0].down = 5; assert.equal(step(18), undefined); c.horns[1].down = 5; const n = heard.length; assert.equal(step(90), undefined); assert.equal(heard.length, n);
+  c.horns[0].down = c.horns[1].down = 0; c.ears.length = 0; b.hear({ x: 0, y: 0, z: 9 }, 60, null); assert.equal(c.ears.length, 0); assert.equal(heard.length, n + 1);
+});
+
+await test('討伐タイムの鍵: 射場とダムだけ新しい条件、ほかは今までどおり', () => { for (const m of MAP_ORDER) assert.equal(RU.brKey(m), m === 'launch' || m === 'dam' ? `${m}@2` : m); assert.equal(RU.brMapOf('launch'), null); assert.equal(RU.brMapOf('launch@2'), 'launch'); assert.equal(RU.brMapOf('dam'), null); assert.equal(RU.brMapOf('dam@2'), 'dam'); assert.equal(RU.brMapOf('metro'), 'metro'); });
 await test('前の記録は消えず、画面に「旧編成」として出る', () => {
-  const p = Profile.starter(); p.progress = { xp: 1e7 }; p.money = 1e8; p.bossRaid = { best: { launch: 700, dam: 500 }, best3: { normal: { launch: 700, dam: 500 } }, clears: 3, runs: 4, cleared: { launch: 2 } }; const r = BR.ensureBossRaid(p); assert.equal(r.best3.normal.launch, 700); assert.equal(r.best.launch, 700); assert.equal(r.cleared.launch, 2);
-  let h = BR.bossRaidDeployHTML({ profile: p }, 'launch'); assert.match(h, /ベスト <i>--:--<\/i>（旧編成 11:40）/); assert.match(h, /零時/); r.best3.normal['launch@2'] = 650; h = BR.bossRaidDeployHTML({ profile: p }, 'launch'); assert.match(h, /ベスト <i>10:50<\/i>（旧編成 11:40）/); h = BR.bossRaidDeployHTML({ profile: p }, 'dam'); assert.match(h, /ベスト <i>08:20<\/i> ·/);
+  const p = Profile.starter(); p.progress = { xp: 1e7 }; p.money = 1e8; p.bossRaid = { best: { launch: 700, dam: 500 }, best3: { normal: { launch: 700, dam: 500, metro: 500 } }, clears: 3, runs: 4, cleared: { launch: 2 } }; const r = BR.ensureBossRaid(p); assert.equal(r.best3.normal.launch, 700); assert.equal(r.best.launch, 700); assert.equal(r.cleared.launch, 2);
+  let h = BR.bossRaidDeployHTML({ profile: p }, 'launch'); assert.match(h, /ベスト <i>--:--<\/i>（旧編成 11:40）/); assert.match(h, /零時/); r.best3.normal['launch@2'] = 650; h = BR.bossRaidDeployHTML({ profile: p }, 'launch'); assert.match(h, /ベスト <i>10:50<\/i>（旧編成 11:40）/); h = BR.bossRaidDeployHTML({ profile: p }, 'dam'); assert.match(h, /ベスト <i>--:--<\/i>（旧編成 08:20）/); assert.match(h, /木霊/); h = BR.bossRaidDeployHTML({ profile: p }, 'metro'); assert.match(h, /ベスト <i>08:20<\/i> ·/);
 });
 await test('オンライン: 新しい条件の記録だけを「launch」として送り、古い記録は手元に残す', async () => {
-  const K = await load('online/rank.js'), S = await load('seasons.js'), p = Profile.starter(), sent = [], f0 = globalThis.fetch, w0 = globalThis.window; const n = S.ensureSeason(p).n; p.bossRaid = { sea: { n, t: { 'launch/normal': [6000, 0], 'launch@2/normal': [6500, 20], 'dam/gokuhi': [7000, 0] } } };
+  const K = await load('online/rank.js'), S = await load('seasons.js'), p = Profile.starter(), sent = [], f0 = globalThis.fetch, w0 = globalThis.window; const n = S.ensureSeason(p).n; p.bossRaid = { sea: { n, t: { 'launch/normal': [6000, 0], 'launch@2/normal': [6500, 20], 'dam/normal': [5000, 0], 'dam@2/gokuhi': [7000, 0], 'metro/normal': [7100, 0] } } };
   globalThis.window = Object.assign(w0 || {}, { gzOnlineTest: { url: 'http://test.invalid', key: 'k' } }); globalThis.fetch = async (u, o) => { sent.push([u.split('/').pop(), JSON.parse(o.body)]); return { ok: true, status: 200, json: async () => null }; };
   try { await K.submit(p, { id: 'me', secret: 's', name: 'テスト' }); } finally { globalThis.fetch = f0; if (w0) delete w0.gzOnlineTest; else delete globalThis.window; }
-  const h = sent.filter((x) => x[0] === 'gz_hunt_put').map((x) => [x[1].p_map, x[1].p_tier, x[1].p_t]); assert.deepEqual(h, [['launch', 'normal', 6500], ['dam', 'gokuhi', 7000]]); assert.deepEqual(p.bossRaid.sea.t['launch/normal'], [6000, 0]);
+  const h = sent.filter((x) => x[0] === 'gz_hunt_put').map((x) => [x[1].p_map, x[1].p_tier, x[1].p_t]); assert.deepEqual(h, [['launch', 'normal', 6500], ['dam', 'gokuhi', 7000], ['metro', 'normal', 7100]]); assert.deepEqual(p.bossRaid.sea.t['dam/normal'], [5000, 0]); assert.deepEqual(p.bossRaid.sea.t['launch/normal'], [6000, 0]);
 });
 done('B1 ボスの持ち場と記録');

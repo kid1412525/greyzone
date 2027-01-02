@@ -970,6 +970,13 @@ const LOOT = {
     <circle cx="25" cy="28.5" r="19" fill="#a8823a"/><circle cx="25" cy="28.5" r="17" fill="#5c4518"/><circle cx="25" cy="28.5" r="15.6" fill="#ded9c6"/>
     <g stroke="#23252c" stroke-width="1.7"><path d="M40.6 28.5h-3.2M9.4 28.5h3.2M25 44.1v-3.2"/></g><path d="M25 12.9v4.4" stroke="#b02a1a" stroke-width="2.6"/><g stroke="#5b5c60" stroke-width="1"><path d="M32.8 15l-1.3 2.2M38.5 20.7l-2.2 1.3M38.5 36.3l-2.2-1.3M32.8 42l-1.3-2.2M17.2 42l1.3-2.2M11.5 36.3l2.2-1.3M11.5 20.7l2.2 1.3M17.2 15l1.3 2.2"/></g>
     <path d="M25 29 L24.4 19.5" stroke="#23252c" stroke-width="2.6" stroke-linecap="round"/><path d="M25 30 L24.8 15.8" stroke="#23252c" stroke-width="1.6" stroke-linecap="round"/><path d="M27.4 30.3 L13.9 20.4" stroke="#b02a1a" stroke-width="1.1" stroke-linecap="round"/><circle cx="25" cy="28.5" r="1.9" fill="#a8823a"/><path d="M14 22 A13 13 0 0 1 24 15 L17 38 A13 13 0 0 1 14 22z" fill="#fff" opacity=".22"/>`),
+  // 「木霊」の遺品 (灰沢ダム boss, src/boss-kodama.js): the steel rod with its worn ear piece of beech
+  l_kodama: () => svg(50, 50, `
+    <path d="M6.5 45.5 L30 20" stroke="#5e6664" stroke-width="4.2" stroke-linecap="round"/><path d="M6 44.6 L29.4 19.4" stroke="#c9cfca" stroke-width="1.5" stroke-linecap="round"/><path d="M2.6 49 L7.6 46.6 L5.4 44.4z" fill="#8b9390"/>
+    <path d="M18.5 32.5 L29.5 20.6" stroke="#4a2a14" stroke-width="7.4" stroke-linecap="butt"/><path d="M17.9 31.9 L28.7 20.2" stroke="#8a5429" stroke-width="2.6"/><path d="M16.2 30.6 L20.8 35 M27 18.6 L31.8 23" stroke="#c79c46" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M29.2 18.2 Q30.6 12.2 32 8 L43.6 18.4 Q38.4 20 32.4 21.4z" fill="#8e5d2a"/><path d="M30.6 17.8 Q31.8 12.6 32.8 9.6 L36 12.4 Q33.4 15.6 31.8 19z" fill="#c08a4c"/>
+    <ellipse cx="38.2" cy="12.6" rx="10.2" ry="5.2" transform="rotate(42 38.2 12.6)" fill="#b98144"/><ellipse cx="38.9" cy="11.8" rx="8" ry="3.7" transform="rotate(42 38.9 11.8)" fill="#7a4c20"/><ellipse cx="38.4" cy="12.2" rx="3" ry="1.5" transform="rotate(42 38.4 12.2)" fill="#2a180a"/>
+    <g fill="none" stroke="#8fa08c" stroke-width="1.4" stroke-linecap="round" opacity=".8"><path d="M11.5 48 a8 8 0 0 0 -2 -6.5"/><path d="M16 48.4 a13 13 0 0 0 -3.4 -10.4"/></g>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>

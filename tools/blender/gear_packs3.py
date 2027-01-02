@@ -1,7 +1,7 @@
 # Backpacks, third group: the packs of the bosses (all red tier). Blender -b --factory-startup --python tools/blender/gear_packs3.py -- bp_yako [look] [S=2048]
 # Own designs (no outside drawings). Each has a shape of its own that can be told by its outline, and one large face in red; the second colour is the metal of its trade:
 #   鶚 three rifle tubes under a red shield · 朧 a faceted black hood with a red moon · 山鳴 three powder kegs on a carrying frame · 雷鳥 insulators beside a cream shell
-#   夜光 a lighthouse lantern · 羅針 an eight-sided compass case · 天秤 two balls hung on a beam · 不知火 a knotted cloth of sashiko · 熊蜂 seven cells of a comb · 野分 a louvred weather hut · 鳶 an open parachute
+#   夜光 a lighthouse lantern · 羅針 an eight-sided compass case · 天秤 two balls hung on a beam · 不知火 a knotted cloth of sashiko · 熊蜂 seven cells of a comb · 野分 a louvred weather hut · 鳶 an open parachute · 木霊 two listening horns
 # Frame as in gear_packs2.py: outside towards +z, x right, y up from the hips (shoulders at 0.52), the wearer's back is the plane z = 0.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gear_packs2 import *
@@ -439,6 +439,45 @@ def bp_reiji():
     for k in range(12): a = TAU * k / 12; u = Vector((math.sin(a), math.cos(a), 0)); b = k % 3 == 0; m_ = c + u * RR * 1.03; G.cbox(m_.x, m_.y, m_.z, 0.0090 if b else 0.0062, RR * (0.40 if b else 0.26), 0.0070, rd if k == 0 else wh, bev=0.0012, rot=(0, 0, -a))
     G.tube([(-0.052, 0.414, 0.140), (-0.052, 0.446, 0.140), (0.052, 0.446, 0.140), (0.052, 0.414, 0.140)], 0.0070, st, seg=12, bend=0.016); G.cyl((-0.036, 0.446, 0.140), (0.036, 0.446, 0.140), 0.0110, M.lea, seg=16, bev=0.003)
     P.back(0.140, -0.016, 0.410); P.harness((0.146, 0.046, 0.004), cover=M.lea, width=0.060, thick=0.021); P.hips(0.150, pouch=False)
+    return G
+
+
+# ------------------------------------------------------------------ 聴音機の背嚢「木霊」: a moss green case of rubbered cloth, two brass-bound horns that open to the sides above it, grille and level meter in front, the listening rod at one side, a coil of hose at the other
+def bp_kodama():
+    C = (0.046, 0.066, 0.034); M = sewn('k', C, web=(0.036, 0.034, 0.024), pale=2.0, crease=0.0026, scuff=0.22); dcl = [dict(img=dec('tape_kodama'), at=(0, 0.014, 0.196), n=D, w=0.150, h=0.0393, rough=0.5, worn=0.12, depth=0.03)]
+    gr = hard('grk', (0.040, 0.078, 0.046), rough=0.42, metal=0.1, wear=0.9, wearc=(0.34, 0.33, 0.28), wearm=0.9, wearr=0.3, edge=0.0026, patina=((0.024, 0.050, 0.032), 0.5), scratch=0.7, grain=0.0003, grainsc=520, noisec=0.20, dirt=0.28, decals=dcl); hn = hard('hnk', (0.030, 0.098, 0.062), rough=0.34, metal=0.55, wear=0.8, wearc=(0.50, 0.34, 0.12), wearm=1.0, wearr=0.3, edge=0.0024, patina=((0.060, 0.120, 0.085), 0.5), scratch=0.5, noisec=0.22, dirt=0.2)
+    br = gold('brk', rough=0.28); st = steel('skk', (0.290, 0.300, 0.290), rough=0.34); dk = shade('dkk', (0.014, 0.015, 0.014)); cr = shade('crk', (0.56, 0.49, 0.32), rough=0.5, wearc=(0.4, 0.34, 0.2)); dl = shade('dlk', (0.60, 0.55, 0.42), rough=0.4, wearc=(0.4, 0.36, 0.3), decals=[dict(img=dec('dial_kodama'), at=(-0.022, 0.0850, 0.2010), n=D, w=0.104, h=0.0676, rough=0.4, worn=0.03, depth=0.04)]); wd = wood('wdk', (0.190, 0.092, 0.036)); rub = rubber()
+    P = Pk('bp_kodama', 93, M, br, cordm('cok', (0.46, 0.40, 0.24)), gain=0.95); G, put = P.G, P.put; rr = lambda w, y0, y1, r: soften([(-w, y0), (w, y0), (w, y1), (-w, y1)], r)
+    o, T = P.bag((0, 0.196, 0.078), (0.318, 0.452, 0.140), M.cl, (0.030, 0.034), r=0.030, pin=0.85, res=0.0120)
+    # the face: a pressed plate with its edge in brass
+    full(G, rr(0.134, -0.014, 0.392, 0.026), gr, th=0.0460, z=0.1480, trim=br, tw=0.0045, r=0.004, bev=0.0030, tin=0.0006, step=0, dens=1.2)
+    # grille: a brass ring, dark inside, bars across
+    R0, A = 0.0980, at(0, 0.2620, 0.1945); q = [G.lathe([(0, 0.0015), (R0 * 0.95, 0.0015)], (0, 0, 0), 'z', dk, seg=64, cap=False), G.lathe([(R0 * 0.90, 0.000), (R0 * 0.92, 0.0120), (R0 * 0.97, 0.0160), (R0 * 1.05, 0.0160), (R0 * 1.10, 0.0110), (R0 * 1.12, 0.0040), (R0 * 1.12, -0.003)], (0, 0, 0), 'z', br, seg=72, cap=False, sharp=40)]
+    for i in range(-5, 6): y = i * 0.0155; h = math.sqrt(max(0, (R0 * 0.93) ** 2 - y * y)); q.append(G.cyl((-h, y, 0.0085), (h, y, 0.0085), 0.0036, st, seg=10))
+    q.append(G.lathe([(0.0260, 0.004), (0.0270, 0.0130), (0.0220, 0.0170), (0, 0.0180)], (0, 0, 0), 'z', gr, seg=36, cap=False, sharp=40)); q.append(G.lathe([(0.0285, 0.006), (0.0300, 0.0110), (0.0285, 0.0145)], (0, 0, 0), 'z', br, seg=36, cap=False)); setdown(G, q, A)
+    # the meter, two knobs
+    full(G, [(x - 0.022, y + 0.085) for x, y in rr(0.0600, -0.0410, 0.0410, 0.008)], dl, th=0.0050, z=0.1950, trim=br, tw=0.0040, r=0.002, bev=0.0012, tin=0.0004, step=0, dens=1.4)
+    for y in (0.108, 0.066): setdown(G, [G.lathe([(0.0165, 0.0), (0.0160, 0.0140), (0.0135, 0.0165), (0, 0.0168)], (0, 0, 0), 'z', dk, seg=26, cap=False, sharp=40), G.cbox(0, 0.008, 0.0170, 0.0024, 0.0130, 0.0016, cr, bev=0.0004)], at(0.072, y, 0.1945))
+    for s in (1, -1):
+        for y in (0.372, 0.006): put('rvk', lambda: rivet(G, br, 0.0052, 0.0032), at(s * 0.117, y, 0.1945))
+    # the horns on their yoke
+    L, MO = 0.2150, 0.1020; bell = lambda t: 0.0135 + 0.0230 * t + (MO - 0.0365) * t ** 3.0
+    def rip(v): t = max(0.0, min(1.0, v.z / L)); k = 1 + 0.060 * t ** 4 * math.cos(math.atan2(v.y, v.x) * 10); return Vector((v.x * k, v.y * k, v.z))
+    G.cyl((-0.100, 0.452, 0.070), (0.100, 0.452, 0.070), 0.0100, st, seg=16)
+    for s in (1, -1):
+        n = Vector((s * 0.80, 0.46, 0.40)).normalized(); TT = [i / 20 for i in range(21)]
+        h = [G.lathe([(bell(t) - 0.0045, t * L) for t in TT], (0, 0, 0), 'z', cr, seg=80, cap=False, sharp=70), G.lathe([(bell(t), t * L) for t in TT[::-1]] + [(0, 0)], (0, 0, 0), 'z', hn, seg=80, cap=False, sharp=70)]
+        h += [G.tube([((bell(t) + e) * math.cos(TAU * i / 60), (bell(t) + e) * math.sin(TAU * i / 60), t * L) for i in range(60)], r, br, seg=8, closed=True) for t, r, e in ((0.34, 0.0026, 0.001), (0.66, 0.0026, 0.001), (0.88, 0.0026, 0.0012), (1.0, 0.0048, -0.0022))]; G.wrap(h, rip)
+        h += [G.lathe([(0.0190, -0.016), (0.0205, -0.012), (0.0205, 0.016), (0.0175, 0.022)], (0, 0, 0), 'z', br, seg=28, cap=False, sharp=40)]; setdown(G, h, at(s * 0.088, 0.456, 0.070, tuple(n)))
+        G.cbox(s * 0.060, 0.432, 0.070, 0.026, 0.040, 0.030, gr, bev=0.004); G.tube([(s * 0.094, 0.446, 0.086), (s * 0.114, 0.436, 0.128), (s * 0.110, 0.420, 0.162), (s * 0.106, 0.384, 0.170)], 0.0056, rub, seg=12, bend=0.02)
+    # the rod, one side
+    x, z = 0.1790, 0.084; G.cyl((x, -0.055, z), (x, 0.420, z), 0.0052, st, seg=14); G.lathe([(0, -0.085), (0.0052, -0.055)][::-1], (x, 0, z), 'y', st, seg=14, cap=False); G.lathe([(0, 0.255), (0.0095, 0.255), (0.0105, 0.262), (0.0090, 0.300), (0.0105, 0.340), (0.0095, 0.348), (0, 0.348)][::-1], (x, 0, z), 'y', wd, seg=22, cap=False, sharp=40); G.lathe([(0, 0.418), (0.0080, 0.418), (0.0130, 0.432), (0.0290, 0.452), (0.0320, 0.460), (0.0285, 0.465), (0.0120, 0.460), (0, 0.459)][::-1], (x, 0, z), 'y', wd, seg=30, cap=False, sharp=50)
+    for y in (0.248, 0.355): G.lathe([(0.0110, y - 0.004), (0.0122, y), (0.0110, y + 0.004)][::-1], (x, 0, z), 'y', br, seg=22, cap=False)
+    for y in (0.200, 0.030): G.strip([(0.158, y, z - 0.024), (x, y, z - 0.0130), (x + 0.0135, y, z), (x, y, z + 0.0130), (0.158, y, z + 0.024)], 0.022, M.web, nrm=lambda t: (math.sin(PI * t) + 0.05, 0, -math.cos(PI * t)), th=0.0026, ds=0.006)
+    # a coil of hose, the other side
+    for k in range(3): r = 0.0560 - 0.0015 * k; G.tube([(-0.1680 - 0.0110 * k, 0.190 + r * math.cos(TAU * i / 48), 0.080 + r * math.sin(TAU * i / 48)) for i in range(48)], 0.0068, rub, seg=12, closed=True)
+    for a in (0.6, 2.7, 4.8): c, e = math.cos(a), math.sin(a); p = lambda dx, dr: (-0.1600 - dx, 0.190 + (0.055 + dr) * c, 0.080 + (0.055 + dr) * e); G.strip([p(0.0, -0.011), p(0.016, -0.013), p(0.038, -0.006), p(0.038, 0.006), p(0.016, 0.013), p(0.0, 0.011)], 0.014, M.lea, nrm=lambda t, c=c, e=e: (-math.sin(PI * t) - 0.05, -math.cos(PI * t) * c, -math.cos(PI * t) * e), th=0.0024, ds=0.006)
+    P.handle(0.470, x=0.040, z=0.030); P.back(0.136, -0.020, 0.404); P.harness((0.140, 0.044, 0.004), cover=M.lea, width=0.060, thick=0.021); P.hips(0.146, pouch=False)
     return G
 
 
