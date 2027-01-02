@@ -15,7 +15,7 @@
 // ============================================================
 import * as THREE from 'three';
 import { KINDS } from './bots.js';
-import { BOSSES, AI, LOOKS, LOOT, BOSS_BAG, steer, COMBAT, CALM } from './bosses.js';
+import { BOSSES, AI, LOOKS, LOOT, BOSS_BAG, steer, atEdge, COMBAT, CALM } from './bosses.js';
 import { BOSS_KINDS } from './goals.js';
 import { DECK, inShip } from './maps/harbor.js';   // 灰浦港: the stranded freighter's deck
 import { ITEMS } from './items.js';
@@ -265,19 +265,20 @@ function aiJuggernaut(c, b, dt, tgt) {
   const tp = b.visible && T && T.alive !== false ? T.pos : b.lastSeen;
   const d = hdist(tp, b.pos);
   // relentless slow advance (a walk, never a run)
-  if (d > 4.5) steer(b, c.st, tp.x, tp.z, b.visible ? 1.6 : 1.9, dt);
+  const edge = atEdge(b, tp); if (edge) { /* the basic fight moves him along the edge */ }
+  else if (d > 4.5) steer(b, c.st, tp.x, tp.z, b.visible ? 1.6 : 1.9, dt);
   else b.moveDir = null;
   if (!c.adv) { c.adv = true; S.bark('advance', true); c.advT = rand(10, 14); }
   c.advT -= dt;
   if (c.advT <= 0) { c.advT = rand(10, 15); S.bark('advance'); }
   S.suppressT = Math.max(S.suppressT, 1.2);                          // escorts keep the target's head down
   // suppress the last known position while it's hidden
-  if (!b.visible && since > 0.3 && since < 6 && b.reloadT <= 0 && b.weapon.loaded > 0) {
+  if (!b.visible && since > 0.3 && since < 6 && b.reloadT <= 0 && b.weapon.loaded > 0 && b.lane(b.lastSeen)) {
     const p = c.supPt;
     p.x = b.lastSeen.x + rand(-1.6, 1.6); p.y = b.lastSeen.y + rand(-0.4, 0.8); p.z = b.lastSeen.z + rand(-1.6, 1.6);
     b.tryShoot(0, p);
   }
-  return b.visible && tgt ? tgt : b.lastSeen;
+  return b.visible && tgt ? tgt : edge ? undefined : b.lastSeen;
 }
 
 // ---------------------------------------------------------------- 氷雨: laser sniper on the research-building roof
@@ -712,7 +713,7 @@ function aiCaptain(c, b, dt, tgt, face, hurt) {
   }
   // ---- hold the deck: aimed bursts at the last known position while the target hides
   if (b.state === 'cover' && c.fellBack) b.setState('combat');          // last stand: no more hiding
-  if (b.state === 'combat' && !b.visible && since > 0.4 && since < 5 && b.reloadT <= 0 && b.weapon.loaded > 0 && T) {
+  if (b.state === 'combat' && !b.visible && since > 0.4 && since < 5 && b.reloadT <= 0 && b.weapon.loaded > 0 && T && b.lane(b.lastSeen)) {
     b.moveDir = null;
     const p = c.supPt;
     p.x = b.lastSeen.x + rand(-1.1, 1.1); p.y = b.lastSeen.y + rand(-0.4, 0.6); p.z = b.lastSeen.z + rand(-1.1, 1.1);
