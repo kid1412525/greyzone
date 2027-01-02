@@ -47,6 +47,8 @@ const GUN = [[0, 0, 0, 0, 0, 0, 0], [0.18, -0.08, 0.06, -0.02, 0.1, 0.85, 0.25],
   [0.58, -0.1, 0.06, -0.04, 0.18, -0.55, 0.65], [0.66, -0.07, 0.05, -0.03, 0.3, 0.1, -0.7], [0.84, -0.07, 0.05, -0.03, 0.32, 0.08, -0.72], [1, 0, 0, 0, 0, 0, 0]];
 const GUN_MC = [[0, 0, 0, 0, 0, 0, 0], [0.14, -0.1, 0.09, -0.06, 0.05, 1.0, 0.1], [0.34, -0.11, 0.1, -0.07, 0.04, 1.2, 0.18], [0.48, -0.1, 0.08, -0.05, 0.15, -0.55, 0.55],
   [0.66, -0.11, 0.09, -0.06, 0.12, -0.7, 0.75], [0.76, -0.12, 0.05, -0.02, 0.75, 0.25, -0.2], [0.88, -0.12, 0.06, -0.02, 0.8, 0.22, -0.24], [1, 0, 0, 0, 0, 0, 0]];
+// 弾倉が上に載る銃（紅蜂）: 弾倉の確認は、少し前へ出して上の面を見せたまま行う。GUN のように左へ倒すと、上へ伸ばした左腕が画面の前を横切って銃を隠す
+const GUN_TOP = [...GUN.slice(0, 5), [0.66, -0.05, -0.02, -0.22, 0.2, 0.65, 0.45], [0.84, -0.05, -0.02, -0.22, 0.22, 0.63, 0.43], GUN[7]];
 const _o = [];
 
 /**
@@ -61,7 +63,7 @@ export function inspectPose(vm, s, pos, rx, ry, rz) {
   vm._iw = damp(vm._iw, active ? 1 : 0, active ? 30 : 14, s.dt);
   vm.inspMag = 0;
   if (!active && vm._iw < 0.002) return [rx, ry, rz];
-  const k = vm._ik, w = vm._iw, P = sample(vm.mcInsp ? GUN_MC : GUN, k, _o);
+  const k = vm._ik, w = vm._iw, P = sample(vm.mcInsp ? GUN_MC : G.topMag ? GUN_TOP : GUN, k, _o);
   pos.x += P[0] * w; pos.y += P[1] * w; pos.z += P[2] * w; rx += P[3] * w; ry += P[4] * w; rz += P[5] * w;
   // magazine check: down a little to see the rounds, seated again
   if (!vm.mcInsp && !NO_MAG.has(vm.kind) && vm.magBase && G.mag && s.reload < 0) {
