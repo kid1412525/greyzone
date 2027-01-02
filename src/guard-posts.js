@@ -43,6 +43,14 @@ class PostCtl {
     this.face = { x: 0, z: 0 };
   }
 
+  /** Look over the sector. */
+  scan(b, dt) {
+    const P = this.post; this.phase += dt * 0.35;
+    const a = P.yaw + Math.sin(this.phase) * (P.arc ?? 0.8);
+    this.face.x = b.pos.x + Math.sin(a) * 6; this.face.z = b.pos.z + Math.cos(a) * 6;
+    return this.face;
+  }
+
   update(b, dt) {
     const P = this.post;
     b.moveDir = null;             // never follow the ground-level nav path
@@ -53,6 +61,9 @@ class PostCtl {
         const tx = this.leg ? P.to.x : P.x, tz = this.leg ? P.to.z : P.z;
         const dx = tx - b.pos.x, dz = tz - b.pos.z, d = Math.hypot(dx, dz);
         if (d > 0.5) {
+          this.goT = (this.goT || 0) + dt;      // a wall on his beat: he turns round there instead of walking against it all raid
+          if (this.goT > 1.5) { const gone = Math.hypot(b.pos.x - (this.gx ?? 1e9), b.pos.z - (this.gz ?? 1e9)); this.goT = 0; this.gx = b.pos.x; this.gz = b.pos.z; if (gone < 0.3) { this.leg ^= 1; this.wait = rand(3, 8); this.hold = this.wait; } }
+          if (this.hold > 0) { this.hold -= dt; return this.scan(b, dt); }
           b.moveDir = { x: dx / d, z: dz / d, speed: 1.3 };
           this.face.x = tx; this.face.z = tz;
           return this.face;
@@ -60,11 +71,7 @@ class PostCtl {
         this.wait -= dt;
         if (this.wait <= 0) { this.wait = rand(3, 8); this.leg ^= 1; }
       }
-      // scan the sector
-      this.phase += dt * 0.35;
-      const a = P.yaw + Math.sin(this.phase) * (P.arc ?? 0.8);
-      this.face.x = b.pos.x + Math.sin(a) * 6; this.face.z = b.pos.z + Math.cos(a) * 6;
-      return this.face;
+      return this.scan(b, dt);
     }
     if ((b.state === 'alert' || b.state === 'search') && b.lastSeen) {
       // heard something: turn and watch that way instead of walking off

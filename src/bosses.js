@@ -228,10 +228,11 @@ function steer(b, st, x, z, speed, dt) {
     return false;
   }
   st.repath = (st.repath || 0) - dt;
+  if (!st.path && (st.fail = (st.fail || 0) - dt) > 0) { b.moveDir = null; return false; }   // no way there a moment ago: that search is the dearest of all, not one per frame
   if (!st.path || st.repath <= 0 || Math.hypot((st.goal?.x ?? 1e9) - x, (st.goal?.z ?? 1e9) - z) > 3) {
     st.path = nav.findPath(b.pos.x, b.pos.z, x, z, 4000); st.pathI = 1; st.repath = 1.0; st.goal = { x, z };
   }
-  if (!st.path) { b.moveDir = null; return false; }
+  if (!st.path) { st.fail = 0.6; b.moveDir = null; return false; }
   while (st.pathI < st.path.length) {
     const p = st.path[st.pathI];
     const px = p.x - b.pos.x, pz = p.z - b.pos.z, pd = Math.hypot(px, pz);
@@ -242,6 +243,9 @@ function steer(b, st, x, z, speed, dt) {
   st.path = null; b.moveDir = null;
   return true;
 }
+
+/** At the edge of his ground with the enemy beyond it: running on the spot helps nobody, the basic fight (strafe, watch from another place: bots.js) takes over. */
+export const atEdge = (b, p) => { const L = b.leash; return !!L && Math.hypot(p.x - L.x, p.z - L.z) > L.r - 1 && (!b.visible || Math.hypot(b.pos.x - L.x, b.pos.z - L.z) > L.r - 4); };
 
 const COMBAT = new Set(['combat', 'cover']);
 const CALM = new Set(['patrol', 'idle', 'escort', 'alert', 'search']);
@@ -381,7 +385,7 @@ class EscortCtl {
     if (b.state === 'combat') {
       const since = g.time - b.lastSeenT;
       // suppressive fire on the commander's order
-      if (S.suppressT > 0 && !b.visible && b.lastSeen && since < 6 && b.reloadT <= 0 && b.weapon.loaded > 0) {
+      if (S.suppressT > 0 && !b.visible && b.lastSeen && since < 6 && b.reloadT <= 0 && b.weapon.loaded > 0 && b.lane(b.lastSeen)) {   // (a wall right before him: find another place instead)
         b.moveDir = null;
         const p = this.supPt || (this.supPt = { x: 0, y: 0, z: 0 });
         p.x = b.lastSeen.x + rand(-1.2, 1.2); p.y = b.lastSeen.y + rand(-0.4, 0.6); p.z = b.lastSeen.z + rand(-1.2, 1.2);
@@ -461,7 +465,7 @@ class BossCtl {
       if (S.orderFlank(b.lastSeen, 2)) { S.suppressT = 4; S.bark('flank', true); }
     }
     const since = g.time - b.lastSeenT;
-    if (b.state === 'combat' && !b.visible && since > 0.4 && since < 6 && b.reloadT <= 0 && b.weapon.loaded > 0 && b.target?.alive !== false) {
+    if (b.state === 'combat' && !b.visible && since > 0.4 && since < 6 && b.reloadT <= 0 && b.weapon.loaded > 0 && b.target?.alive !== false && b.lane(b.lastSeen)) {
       b.moveDir = null;   // hold ground (path stays, so the base AI doesn't re-plan every frame)
       const p = this.supPt;
       p.x = b.lastSeen.x + rand(-1.4, 1.4); p.y = b.lastSeen.y + rand(-0.5, 0.7); p.z = b.lastSeen.z + rand(-1.4, 1.4);
@@ -557,7 +561,7 @@ class BossCtl {
     if (since > 9) { this.charging = false; return undefined; }
     const tp = T && T.alive !== false && since < 1.5 ? T.pos : b.lastSeen;   // he tracks you by smell for a moment
     const d = Math.hypot(tp.x - b.pos.x, tp.z - b.pos.z);
-    if (d < 32) {
+    if (d < 32 && !atEdge(b, tp)) {
       if (!this.charging) { this.charging = true; S.bark('charge', true); }
       if (d > 1.4) steer(b, this.st, tp.x, tp.z, b.visible ? 4.4 : 4.9, dt);
       else b.moveDir = null;
@@ -746,7 +750,7 @@ export class BossDirector {
     const R = opts.leash ?? d.leash ?? 18;   // territory radius (m) — kept tight so bosses stay in their area
     S.zone = { x: boss.pos.x, z: boss.pos.z, y: boss.pos.y, r: R };   // territory shown on the map / compass
     boss.leash = { x: S.zone.x, z: S.zone.z, r: R };                    // bots.js: never leave the territory
-    for (const e of escorts) e.leash = { x: S.zone.x, z: S.zone.z, r: R + 3 };
+    for (const e of escorts) { const own = Math.hypot(e.pos.x - S.zone.x, e.pos.z - S.zone.z) > R + 3; e.leash = { x: own ? e.home.x : S.zone.x, z: own ? e.home.z : S.zone.z, r: R + 3 }; }   // those who stand guard below a marksman far off on the roof keep to their own post
     this.squads.push(S);
     d.onSpawn?.(S);
     return S;

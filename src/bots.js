@@ -234,16 +234,41 @@ export class Bot {
   eyePos(out = new THREE.Vector3()) { return out.set(this.pos.x, this.pos.y + 1.6 - this.crouch * 0.5, this.pos.z); }
   chestPos(out = new THREE.Vector3()) { return out.set(this.pos.x, this.pos.y + 1.3 - this.crouch * 0.4, this.pos.z); }
 
-  setState(s) { if (this.state !== s) { this.state = s; this.stateT = 0; this.path = null; } }
+  setState(s) { if (this.state !== s) { this.state = s; this.stateT = 0; this.path = null; this.scanYaw = this.yaw; } }
 
   // ------------------------------------------------ navigation
   goTo(x, z) {
     const nav = this.mgr.nav;
+    if (this.leash) { const q = this.inZone(x, z); x = q.x; z = q.z; }   // tied to a place: as far as it reaches that way
     this.goal = { x, z };
+    if (this.post) { this.path = [this.pos, { x, z }]; this.pathI = 1; return true; }   // sentries on upper floors never leave their place (guard-posts.js): no way to look for
     this.path = nav.findPath(this.pos.x, this.pos.z, x, z, 6000);
     this.pathI = 1;
     this.repathT = 0;
     return !!this.path;
+  }
+
+  noWay() { this.noWayT = this.mgr.game.time; this.noWayP = this.lastSeen && { x: this.lastSeen.x, z: this.lastSeen.z }; }
+
+  /** The same point, or the nearest one the leash allows (a little inside: at the very edge every step would be cut off). */
+  inZone(x, z) {
+    const L = this.leash; if (!L) return { x, z };
+    const dx = x - L.x, dz = z - L.z, d = Math.hypot(dx, dz), r = Math.max(2, L.r - 3.4);
+    return d > r ? { x: L.x + (dx / d) * r, z: L.z + (dz / d) * r } : { x, z };
+  }
+
+  /** The enemy is out of sight and outside our ground: another place of it, looking that way. False = none found. */
+  watchPost(T) {
+    const L = this.leash, nav = this.mgr.nav, phys = this.mgr.game.phys, a0 = Math.atan2(T.x - L.x, T.z - L.z); let best = null, bs = -Infinity;
+    for (let i = 0; i < 10; i++) {
+      const a = a0 + rand(-1.1, 1.1), r = (L.r - 3.4) * rand(0.45, 1), x = L.x + Math.sin(a) * r, z = L.z + Math.cos(a) * r, d = Math.hypot(x - this.pos.x, z - this.pos.z);
+      if (d < 2.5 || !nav.walkable(x, z)) continue;
+      const s = (phys.los(x, this.pos.y + 1.55, z, T.x, T.y, T.z) ? 6 : 0) - d * 0.25 - (this.mgr.bots.some((o) => o !== this && o.alive && o.goal && Math.hypot(o.goal.x - x, o.goal.z - z) < 2.5) ? 4 : 0);
+      if (s > bs) { bs = s; best = { x, z }; }
+    }
+    if (best && this.goTo(best.x, best.z)) return true;
+    const p = nav.randomWalkable(Math.random, this.pos.x, this.pos.z, 8), q = p && this.inZone(p.x, p.z);   // shut in, or all of it walled up: at least not rooted to the spot
+    return !!q && this.goTo(q.x, q.z);
   }
 
   followPath(dt, speed) {
@@ -314,14 +339,15 @@ export class Bot {
     if (src && !this.hostileTo(src) && src !== this) return;
     if (src === this) return;
     if (this.state === 'combat' && this.visible) return;
-    this.lastSeen = { x: pos.x, y: pos.y ?? 0, z: pos.z };
+    const y = pos.y ?? 0;
+    this.lastSeen = { x: pos.x, y: src?.pos && Math.abs(y - src.pos.y) < 0.4 ? y + 1.3 : y, z: pos.z };   // a noise comes from somebody's feet: look (and shoot) at the body, not at the ground
     this.lastSeenT = this.mgr.game.time - 3;
     if (src && src.alive) this.target = src;
     this.awareness = Math.max(this.awareness, 0.6);
     if (this.state === 'patrol' || this.state === 'idle' || this.state === 'raid') {
       this.setState('alert');
       this.shout();
-    } else if (this.state === 'search') this.setState('alert');
+    } else if (this.state === 'search' && !(this.mgr.game.time - (this.noWayT ?? -99) < 12 && this.noWayP && Math.hypot(pos.x - this.noWayP.x, pos.z - this.noWayP.z) < 10)) this.setState('alert');   // (from where he cannot get to: he goes on looking round here)
   }
 
   shout() {
@@ -330,7 +356,7 @@ export class Bot {
     this.mgr.game.audio.sfx('shout', { pos: this.eyePos(new THREE.Vector3()), volume: 0.8, pitch: this.K.boss ? 0.8 : rand(0.9, 1.15) });
     // alert nearby friends
     for (const b of this.mgr.bots) if (b !== this && b.alive && b.faction === this.faction && b.pos.distanceTo(this.pos) < 30 && this.lastSeen) {
-      if (b.state === 'patrol' || b.state === 'idle') { b.lastSeen = { ...this.lastSeen }; b.lastSeenT = this.lastSeenT; b.target = this.target; b.setState('alert'); }
+      if (b.state === 'patrol' || b.state === 'idle' || b.state === 'raid') { b.lastSeen = { ...this.lastSeen }; b.lastSeenT = this.lastSeenT; b.target = this.target; b.setState('alert'); }
     }
   }
 
@@ -352,7 +378,7 @@ export class Bot {
       this.lastSeen = { x: p.x, y: p.y + 1.3, z: p.z };
       this.lastSeenT = this.mgr.game.time - 0.5;
       this.awareness = 1;
-      if (this.state !== 'combat' && this.state !== 'cover') { this.setState('combat'); this.reactT = rand(0.15, 0.4); }
+      if (this.state !== 'combat' && this.state !== 'cover') { this.setState('combat'); this.reactT = rand(0.15, 0.4); this.shout(); }   // hit before he saw anybody: those next to him have to know
       // turn towards shooter
       this.spin.wait = Math.max(this.spin.wait, rand(0.09, 0.15));   // first the blow, then eyes, chest and feet (chars/turn.js)
     }
@@ -456,6 +482,34 @@ export class Bot {
   }
 
   // ------------------------------------------------ shooting
+  /** Would a round from here get most of the way to p? (Rounds into the cover of the other side are fine, rounds into the wall in front of one's own nose are not.) */
+  lane(p, y = this.pos.y + 1.48 - this.crouch * 0.5) {
+    const dx = p.x - this.pos.x, dy = p.y - y, dz = p.z - this.pos.z, D = Math.hypot(dx, dy, dz) || 1, far = Math.max(0.5, Math.min(D * 0.6, D - 1));
+    return !this.mgr.game.phys.raycast(this.pos.x, y, this.pos.z, dx / D, dy / D, dz / D, far);
+  }
+  /** Own cover or a mate in the line of fire: a step aside instead of a burst into it, then the rifle up to the eye. */
+  clearShot(muzzle, eye, tgt) {
+    const t = this.mgr.game.time; if (this.blindT > 0) return true;   // flashbanged: he shoots at whatever
+    if (!this.lane(tgt, muzzle.y)) {
+      if (!(t - (this.lipT ?? -9) < 2)) this.lipT = t;
+      if (t - this.lipT < 0.8 || !this.lane(tgt, eye.y)) { this.fireCd = 0.12; this.aside(0); return false; }
+      muzzle.y = eye.y;
+    }
+    const dx = tgt.x - eye.x, dz = tgt.z - eye.z, D = Math.hypot(dx, dz) || 1, ux = dx / D, uz = dz / D;
+    for (const o of this.mgr.bots) {
+      if (o === this || !o.alive || o.downed || o.faction !== this.faction) continue;
+      const x = o.pos.x - eye.x, z = o.pos.z - eye.z, l = x * ux + z * uz; if (l < 0.4 || l > D - 0.5) continue;
+      const side = x * uz - z * ux; if (Math.abs(side) > 0.42) continue;
+      const h = eye.y + (tgt.y - eye.y) * (l / D) - o.pos.y; if (h < 0 || h > 1.85 - o.crouch * 0.5) continue;
+      if (!(t - (this.mateT ?? -9) < 1.6)) this.mateT = t;
+      if (t - this.mateT < 0.7) { this.fireCd = 0.1; this.aside(side > 0 ? -1 : 1); return false; }   // he does not wait for ever
+      break;
+    }
+    return true;
+  }
+  /** Strafe for a moment (1 / -1 = which way, 0 = the way that is free). */
+  aside(way) { if (this.state !== 'combat' || this.asideT > 0) return; this.asideT = 0.6; this.strafe = way || this.strafe || (Math.random() < 0.5 ? 1 : -1); this.strafeT = 0.6; this.wantCrouch = false; }
+
   tryShoot(dt, tgt) {
     const g = this.mgr.game, wd = this.wdef, w = this.weapon;
     this.fireCd -= dt;
@@ -475,6 +529,8 @@ export class Bot {
     const eye = this.eyePos(_v3);
     const dx = tgt.x - eye.x, dz = tgt.z - eye.z;
     if (Math.abs(wrapAngle(Math.atan2(dx, dz) - this.yaw)) > 0.25) return;
+    const muzzle = eye.clone(); muzzle.y -= 0.12;
+    if (!this.clearShot(muzzle, eye, tgt)) return;
     if (this.burstLeft <= 0) this.burstLeft = Math.round(rand(this.K.burst[0], this.K.burst[1])) * (wd.modes.includes('auto') ? 1 : 0.5) | 0 || 1;
     // fire
     const dist = Math.hypot(dx, tgt.y - eye.y, dz);
@@ -491,7 +547,6 @@ export class Bot {
       dir.set(dx + this.target.vel.x * t, tgt.y - eye.y, dz + this.target.vel.z * t).normalize();
     }
     const base = dir.clone().addScaledVector(right, rand(-1, 1) * err).addScaledVector(up, rand(-1, 1) * err * 0.8).normalize();
-    const muzzle = eye.clone(); muzzle.y -= 0.12;
     for (let i = 0; i < pellets; i++) {
       const d = base.clone();
       if (pellets > 1) d.addScaledVector(right, rand(-0.045, 0.045)).addScaledVector(up, rand(-0.045, 0.045)).normalize();
@@ -534,6 +589,8 @@ export class Bot {
     if (this.health.dead) { this.die(null, this.health.killedPart); return; }
     this.stateT += dt;
     this.shoutCd -= dt; this.hurtT -= dt; this.reactT -= dt; this.coverCd = (this.coverCd || 0) - dt;
+    this.wayT = (this.wayT || 0) - dt; this.asideT = (this.asideT || 0) - dt;
+    if (this.lookAt && (this.lookT = (this.lookT || 0) - dt) <= 0) this.lookAt = null;   // nothing more to see there
     this.moveDir = null;
 
     // perception (throttled)
@@ -555,7 +612,7 @@ export class Bot {
           if (this.state !== 'combat' && this.state !== 'cover') { this.setState('combat'); this.shout(); }
         } else if (this.state === 'patrol' || this.state === 'idle') {
           // suspicious: turn towards
-          this.lookAt = { x: seen.x, z: seen.z };
+          this.lookAt = { x: seen.x, z: seen.z }; this.lookT = 2.5;
         }
       } else {
         this.visible = false;
@@ -577,18 +634,21 @@ export class Bot {
       }
       case 'patrol': {
         if (!this.path) {
+          if (this.wayT > 0) break;
+          this.wayT = 0.8;
           const pois = this.mgr.patrolPoints(this);
           const p = pick(pois);
           if (!p || !this.goTo(p.x + rand(-3, 3), p.z + rand(-3, 3))) { this.idleT = rand(1, 3); this.setState('idle'); break; }
         }
-        if (this.followPath(dt, this.K.boss ? 1.2 : 1.5)) { this.idleT = rand(2, 7); this.setState('idle'); }
-        if (this.lookAt) faceTarget = this.lookAt;
+        if (this.lookAt) faceTarget = this.lookAt;   // was that somebody? he stops and looks
+        else if (this.followPath(dt, this.K.boss ? 1.2 : 1.5)) { this.idleT = rand(2, 7); this.setState('idle'); }
         break;
       }
       case 'alert': {
         // investigate last known position carefully
         if (!this.lastSeen) { this.setState('patrol'); break; }
-        if (!this.path || this.repathT > 4) this.goTo(this.lastSeen.x, this.lastSeen.z);
+        if (this.repathT > 4 || (!this.path && this.wayT <= 0)) { this.wayT = 0.7; this.goTo(this.lastSeen.x, this.lastSeen.z); if (!this.path) { this.noWay(); this.setState('search'); break; } }
+        if (!this.path) { if (this.stateT > 25) this.setState('search'); break; }
         this.repathT += dt;
         if (this.followPath(dt, 2.2) || this.stateT > 25) { this.setState('search'); }
         this.wantCrouch = false;
@@ -625,14 +685,18 @@ export class Bot {
           this.fireCd -= dt;
           const since = g.time - this.lastSeenT;
           if (this.lastSeen) faceTarget = this.lastSeen; else { this.setState('search'); break; }   // nobody known to fight: look around instead
+          if (since > 0.6) this.wantCrouch = false;   // down behind something he would never see him again
           if (since > 1.5) {
             if (this.weapon.loaded < this.wdef.mag * 0.5 && this.reloadT <= 0) { this.reloadT = 2.6; this.weapon.loaded = 0; this.tryShoot(0, this.lastSeen); }
             if (this.reloadT > 0) this.tryShoot(dt, this.lastSeen);
             else if (since > 3) {
               // flank / push to last seen
-              if (!this.path) this.goTo(this.lastSeen.x, this.lastSeen.z);
-              if (this.followPath(dt, this.K.courage > 0.7 ? 3.6 : 2.4)) this.setState('search');
-              faceTarget = null;
+              const L = this.lastSeen, Z = this.leash, out = Z && Math.hypot(L.x - Z.x, L.z - Z.z) > Z.r - 3;   // he may not follow: from one place to the next along his side, watching
+              if (!this.path && this.wayT <= 0) {
+                this.wayT = rand(0.7, 1);
+                if (!(out ? this.watchPost(L) : this.goTo(L.x, L.z)) && !out) { this.noWay(); this.setState('search'); break; }
+              }
+              if (this.path) { faceTarget = out ? L : null; if (this.followPath(dt, out ? 2.6 : this.K.courage > 0.7 ? 3.6 : 2.4)) { if (!out) this.setState('search'); else { this.path = null; this.wayT = rand(1.8, 3.8); } } }
             }
           }
           if (since > 20) this.setState('search');
@@ -670,12 +734,15 @@ export class Bot {
         break;
       }
       case 'search': {
-        if (!this.path) {
-          const c = this.lastSeen || this.pos;
-          const p = this.mgr.nav.randomWalkable(Math.random, c.x, c.z, 14);
-          if (!p || !this.goTo(p.x, p.z)) { this.idleT = 2; this.setState('idle'); break; }
+        if (this.wayT > 0 && !this.path) { const a = this.scanYaw + Math.sin(this.wayT * 2.6) * 1.1; faceTarget = { x: this.pos.x + Math.sin(a) * 5, z: this.pos.z + Math.cos(a) * 5 }; }   // stops, looks left and right
+        else {
+          if (!this.path) {
+            const near = !this.lastSeen || g.time - (this.noWayT ?? -99) < 25, c = near ? this.pos : this.inZone(this.lastSeen.x, this.lastSeen.z);   // no way to that place (another floor, a locked room): he looks round where he is
+            const p = this.mgr.nav.randomWalkable(Math.random, c.x, c.z, near ? 9 : 14);
+            if (!p || !this.goTo(p.x, p.z)) { if (!near) { this.noWay(); this.wayT = 0.4; break; } this.idleT = 2; this.setState('idle'); break; }
+          }
+          if (this.followPath(dt, 1.9)) { this.path = null; this.wayT = rand(0.8, 1.9); this.scanYaw = this.yaw; }
         }
-        if (this.followPath(dt, 1.9)) this.path = null;
         if (this.stateT > 30) { this.target = null; this.lastSeen = null; this.awareness = 0; this.setState('patrol'); }
         break;
       }
@@ -686,11 +753,15 @@ export class Bot {
     if (this.leash) {
       const L = this.leash, dx = L.x - this.pos.x, dz = L.z - this.pos.z, d = Math.hypot(dx, dz);
       if (d > L.r) {
-        this.path = null;
-        this.moveDir = { x: dx / d, z: dz / d, speed: d > L.r + 6 ? 3.6 : 2.4 };
+        const sp = d > L.r + 6 ? 3.6 : 2.4, k = Math.min(4, d), nv = this.mgr.nav;
+        if (nv.lineWalkable(this.pos.x, this.pos.z, this.pos.x + (dx / d) * k, this.pos.z + (dz / d) * k)) { this.path = null; this.moveDir = { x: dx / d, z: dz / d, speed: sp }; }
+        else {   // a house in between: by the way round, not against its wall
+          if (!(this.homeT > g.time)) { this.homeT = g.time + 3; this.goTo(this.pos.x, this.pos.z); }   // (goTo brings every place into the zone)
+          this.moveDir = null; this.followPath(dt, sp);
+        }
       } else if (this.moveDir && d > L.r - 2.5) {
         const outward = -(this.moveDir.x * dx + this.moveDir.z * dz) / (d || 1);
-        if (outward > 0) { this.moveDir = null; this.path = null; }   // stop at the edge instead of stepping out
+        if (outward > 0) { this.moveDir = null; this.path = null; this.wayT = Math.max(this.wayT, 0.5); }   // stop at the edge instead of stepping out
       }
     }
     // throwables (src/throwables.js): flee a live grenade / stagger while flashbanged
@@ -704,11 +775,20 @@ export class Bot {
         if (this.pos.distanceTo(this.lastPos) < 0.6) {
           // walking into something: step off to the side (or back) for a moment, then look for the way again
           const nav = this.mgr.nav, a = Math.atan2(this.moveDir.x, this.moveDir.z), s = Math.random() < 0.5 ? 1 : -1;
-          const off = [s * Math.PI / 2, -s * Math.PI / 2, Math.PI].map((d) => a + d).find((d) => nav.lineWalkable(this.pos.x, this.pos.z, this.pos.x + Math.sin(d) * 1.6, this.pos.z + Math.cos(d) * 1.6));
-          if (off !== undefined) { this.side = { x: Math.sin(off), z: Math.cos(off), speed: 2.2 }; this.sideT = 0.8; }
+          const off = [s * Math.PI / 2, -s * Math.PI / 2, Math.PI].map((d) => a + d).find((d) => nav.lineWalkable(this.pos.x, this.pos.z, this.pos.x + Math.sin(d) * 1.6, this.pos.z + Math.cos(d) * 1.6) && !this.mgr.game.phys.walled(this.pos.x, this.pos.y, this.pos.z, this.pos.x + Math.sin(d) * 1.2, this.pos.z + Math.cos(d) * 1.2, 1.75, 0.55));   // (small things are not on the map of ways)
+          const again = this.mgr.game.time - (this.stuckAt ?? -99) < 9; this.stuckAt = this.mgr.game.time; this.stuckN = again ? Math.min(3, (this.stuckN || 1) + 1) : 1;   // the same thing again: further round it
+          if (off !== undefined && !this.post) { this.side = { x: Math.sin(off), z: Math.cos(off), speed: 2.2 }; this.sideT = 0.5 + 0.5 * this.stuckN; }
           this.path = null; if (this.state === 'patrol') this.setState('idle');
         }
         this.stuckT = 0; this.lastPos.copy(this.pos);
+      }
+    }
+    // small things (a crate, a planter, a lamp post) are not on the map of ways: held up by one, he goes round it at once
+    if (this.moveDir && !(this.sideT > 0) && !this.post && (this.bumpT = (this.bumpT || 0) - dt) <= 0) {
+      this.bumpT = 0.2; const D = this.moveDir, v = this.vel.x * D.x + this.vel.z * D.z, ph = g.phys, y = this.pos.y, free = (x, z, r) => ph.free(this.pos.x + x * r, this.pos.z + z * r, 0.3, y + 0.58, y + 1.6);
+      if (v < D.speed * 0.3 && !free(D.x, D.z, 0.45)) {
+        const a = Math.atan2(D.x, D.z), s = g.time - (this.bumpAt ?? -9) < 3 ? this.bumpS : Math.random() < 0.5 ? 1 : -1;
+        for (const o of [0.8, 1.3, 1.8]) { const k = [s, -s].find((q) => { const x = Math.sin(a + q * o), z = Math.cos(a + q * o); return free(x, z, 0.5) && free(x, z, 1) && (Math.abs(y) > 1.2 || this.mgr.nav.walkable(this.pos.x + x, this.pos.z + z)); }); if (k) { this.bumpS = k; this.bumpAt = g.time; this.side = { x: Math.sin(a + k * o), z: Math.cos(a + k * o), speed: D.speed }; this.sideT = 0.35; break; } }
       }
     }
     if (this.sideT > 0) { this.sideT -= dt; this.moveDir = this.side; }
@@ -719,6 +799,14 @@ export class Bot {
       speed = this.moveDir.speed * (1 - this.health.legPenalty * 0.4) * (this.crouch > 0.5 ? 0.6 : 1);
       tvx = this.moveDir.x * speed; tvz = this.moveDir.z * speed;
       if (!faceTarget) faceTarget = { x: this.pos.x + this.moveDir.x, z: this.pos.z + this.moveDir.z };
+    }
+    // elbow room: two bodies never share a place for long
+    for (const o of this.mgr.bots) {
+      if (o === this || !o.alive || o.downed || o.net) continue;
+      const dx = this.pos.x - o.pos.x, dz = this.pos.z - o.pos.z; if (dx > 0.8 || dx < -0.8 || dz > 0.8 || dz < -0.8 || Math.abs(this.pos.y - o.pos.y) > 1.2) continue;
+      const d = Math.hypot(dx, dz); if (d > 0.8) continue;
+      const a = d > 0.02 ? Math.atan2(dx, dz) : this.id * 2.4, k = (0.8 - d) * 2.2, x = Math.sin(a), z = Math.cos(a);
+      if (Math.abs(this.pos.y) > 1.2 || this.mgr.nav.walkable(this.pos.x + x * 0.4, this.pos.z + z * 0.4)) { tvx += x * k; tvz += z * k; }   // (roofs and cellars are not on the map of ways)
     }
     this.vel.x = damp(this.vel.x, tvx, 8, dt);
     this.vel.z = damp(this.vel.z, tvz, 8, dt);
