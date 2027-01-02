@@ -7,8 +7,9 @@ import { crownSVG } from './ui/master-ui.js';
 export const masterUnlocked = (p, it) => isMasterLive() && !!it && !!p?.master?.first?.[weaponId(it)];
 
 export function masterKill(game, bot) {
-  const it = game.profile.equip[game.player.slot];
-  if (!masterUnlocked(game.profile, it)) return false;
+  if (game.killSrc === 'throw') return false;   // 投げ物で倒した分は銃の撃破ではない
+  const P = game.shot || game.player;            // 撃った時の銃（弾が届く前に持ち替えても、その銃で数える）
+  if (P.slot === 'melee' || !masterUnlocked(game.profile, P.item)) return false;
   const fx = game.effects, at = new THREE.Vector3(bot.pos.x, (bot.pos.y || 0) + 1.15, bot.pos.z), d = new THREE.Vector3();
   if (fx?.spark) for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2, up = 0.25 + (i % 6) * 0.16;

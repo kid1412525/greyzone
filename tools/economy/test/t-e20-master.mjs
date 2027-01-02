@@ -147,4 +147,12 @@ await test('どれでもよい遺品は、製作で指定される遺品を後�
   assert.deepEqual(F.forge(p, rid).used.sort(), ['l_bossmedal', 'l_suzuran']);
 });
 
+await test('シーズンのワイプ後も、完成履歴と報酬（称号・塗装）は残る', async () => {
+  const S = await load('seasons.js'), p = mk();
+  p.stash.autoAdd(build('w_m7')); R.checkMaster(p, 1000);
+  const q = S.wipeProfile(p);
+  assert.deepEqual(q.master, p.master); assert.ok(q.skins.includes('mc_m7'));
+  assert.ok(A.ownedTitles(q).some((t) => t.id === 'mc_w_m7'));
+});
+
 done('t-e20-master');

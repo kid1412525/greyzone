@@ -228,7 +228,7 @@ export function resolveContinue(profile, { auto = false } = {}) {
 /**
  * Pure: build the wiped profile from `old` (old is not modified).
  * Resets stash / money / level & skills / hideout / traders / mastery / stats;
- * keeps skins, knife finishes, achievements & titles, kit preferences, season history.
+ * keeps skins, knife finishes, achievements & titles, MASTER CUSTOM record, kit preferences, season history.
  */
 export function wipeProfile(old) {
   const src = JSON.parse(JSON.stringify(old.toJSON ? old.toJSON() : old));
@@ -239,6 +239,7 @@ export function wipeProfile(old) {
   fresh.skins = Array.isArray(src.skins) ? [...src.skins] : [];
   fresh.melee.skins = src.melee?.skins && typeof src.melee.skins === 'object' ? { ...src.melee.skins } : {};
   fresh.goals = src.goals && typeof src.goals === 'object' ? src.goals : null;   // achievements, titles, objective counters
+  fresh.master = src.master && typeof src.master === 'object' ? src.master : null;   // MASTER CUSTOM の完成履歴と報酬は永続 (src/master-record.js)
   fresh.kit = src.kit && typeof src.kit === 'object' ? src.kit : null;
   // season state carries over (history, titles, stars, the running season)
   fresh.season = os;
