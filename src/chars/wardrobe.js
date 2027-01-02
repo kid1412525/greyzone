@@ -285,6 +285,12 @@ export const LOOK = {
     const o = soldier(b, r, { face: 'face_g', top: '#202a42', pants: '#1c212e', gloves: '#b4b5ae', armour: '#2b3446', noHelmet: true, noHat: true, noBag: true, band: '#c8c9c2', both: true, boots: '#141518', high: 1, body: { build: [1.07, { wide: 1.05, chest: [1.05, 1.05], belly: [1.0, 1.04], hips: [1.02, 1.02], arm: 1.04, leg: 1.02, neck: 1.04 }], stand: { ready: 1 }, dirt: [0.2, 0.3], more: { kneel: 0 } } });
     return o;
   },
+  /** 「雪崩」: a safety-orange parka with its hood up, a grey scarf, amber goggles, nothing of the face (plough blade for a mask, the blower on his back, the turning lamp: boss-nadare.js); his gang in slate with orange helmets and bands. */
+  plowman(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#56616a', pants: '#363d43', gloves: '#2a2c2e', armour: '#3e474d', helmet: '#b0561c', rig: '#3a4146', bag: '#4a5359', band: '#c8641e', both: true, boots: '#1d1f20', noHat: true, high: 1, gaiter: 0.6, gaiters: '#4a5359', body: { build: { strong: 1, mid: 2, tall: 1 }, dirt: [0.3, 0.5] } }); if (!o.has) o.list.push(p('hm_bump', { 1: '#b0561c', 3: DARK })); o.list.push(p('facecloth', '#6b757b')); return o; }
+    const o = soldier(b, r, { top: '#96500f', pants: '#2c3135', gloves: '#22262a', armour: '#6e3c12', noHelmet: true, noHat: true, noBag: true, mask: true, band: '#c9c6b2', both: true, boots: '#17191a', high: 1, gaiter: 1, gaiters: '#3a4044', body: { build: [1.11, { wide: 1.16, chest: [1.16, 1.14], belly: [1.12, 1.18], hips: [1.10, 1.10], arm: 1.20, leg: 1.13, neck: 1.10 }], stand: { ready: 1 }, dirt: [0.45, 0.6], more: { ...HUNCH, wide: 1.55, kneel: 0 } } });
+    o.list.push(p('hood', '#96500f'), p('gog_snow', { 1: [0.24, 0.11, 0.02], 2: '#2b2d2f', 3: '#17181a' }), p('scarf', '#4b5256')); return o;
+  },
   /** 「大錨」: a heavy work coat in oxide red, leather gloves, nothing of the face (mask, anchor, chain, controls: boss-ikari.js); his riggers in slate work clothes, white helmets with an orange band, orange waistcoats. */
   stevedore(b, boss, r) {
     if (!boss) { const o = soldier(b, r, { top: '#46525a', pants: '#2c3134', gloves: '#8a6a3c', armour: '#8a4a1c', helmet: '#bdb9ab', rig: '#3a3c38', bag: '#4a4a42', band: '#b85a1e', both: true, boots: '#1d1b19', noHat: true, high: 1, body: { build: { strong: 2, mid: 1, square: 1 }, dirt: [0.6, 0.9] } }); if (!o.has) o.list.push(p('hm_bump', { 1: '#bdb9ab', 3: '#b85a1e' })); o.list.push(p('facecloth', '#3a3530')); return o; }

@@ -954,6 +954,7 @@ class Game {
       if (shooter === P && e !== P) this.hud.hitMarker?.(res.penetrated, res.blocked ? 'block' : res.partial ? 'part' : null);
       if (shooter === P && !this.storyRun) metaHit(this, e, hit.part, res);   // weapon mastery XP (src/mastery.js)
     } else if (wall) {
+      wall.box.shot?.(ammoId, shooter, end);   // what gives way to rounds: the snow of 「雪崩」 (src/boss-nadare.js)
       this.effects.impact(wall, segO.x, segO.y, segO.z, segD.x, segD.y, segD.z, wall.box.mat, withFx, hitPower(ITEMS[ammoId]?.caliber));
     }
     this.shot = null;

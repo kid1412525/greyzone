@@ -1,7 +1,7 @@
 # Backpacks, third group: the packs of the bosses (all red tier). Blender -b --factory-startup --python tools/blender/gear_packs3.py -- bp_yako [look] [S=2048]
 # Own designs (no outside drawings). Each has a shape of its own that can be told by its outline, and one large face in red; the second colour is the metal of its trade:
 #   鶚 three rifle tubes under a red shield · 朧 a faceted black hood with a red moon · 山鳴 three powder kegs on a carrying frame · 雷鳥 insulators beside a cream shell
-#   夜光 a lighthouse lantern · 羅針 an eight-sided compass case · 天秤 two balls hung on a beam · 不知火 a knotted cloth of sashiko · 熊蜂 seven cells of a comb · 野分 a louvred weather hut · 鳶 an open parachute · 木霊 two listening horns · 幻灯 a reel of film on a red case · 大錨 an anchor on a netted cargo sack
+#   夜光 a lighthouse lantern · 羅針 an eight-sided compass case · 天秤 two balls hung on a beam · 不知火 a knotted cloth of sashiko · 熊蜂 seven cells of a comb · 野分 a louvred weather hut · 鳶 an open parachute · 木霊 two listening horns · 幻灯 a reel of film on a red case · 大錨 an anchor on a netted cargo sack · 雪崩 the mouth of a snow blower with its screw, the chute above
 # Frame as in gear_packs2.py: outside towards +z, x right, y up from the hips (shoulders at 0.52), the wearer's back is the plane z = 0.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gear_packs2 import *
@@ -571,6 +571,54 @@ def bp_ikari():
     rl = G.soft((0, -0.062, 0.118), (0.330, 0.078, 0.100), M.cl, r=0.035, res=0.0125, slack=0.10, press=0.0012, pin=0.5, hold=(), rough=0.010, fold=0.008); tr = G.tree(rl); tg = cloth('tgi', (0.020, 0.018, 0.016), 'canvas', p=0.0016, crease=0, decals=[dict(img=dec('tape_ikari'), at=(0, -0.066, 0.165), n=D, w=0.118, h=0.0309, rough=0.8, relief=0.0005, worn=0.06, depth=0.08)]); qt = G.board(rect(0.124, 0.034, 0.003, 3), 0.0022, tg, bev=0.0006, step=0.010); G.drape(qt, tr, D, lift=0.0004, at=(0, -0.066, 0))
     for s in (1, -1): G.strip([(s * 0.100, -0.062 + 0.12 * math.cos(TAU * i / 22 + 2.4), 0.118 + 0.12 * math.sin(TAU * i / 22 + 2.4)) for i in range(23)], 0.026, M.web, tr, lambda p: (0, p[1] + 0.062, p[2] - 0.118), ds=0.0105, curve=False, lift=0.0014, th=0.0028)
     P.handle(0.470, x=0.044, z=0.020); P.back(0.140, 0.000, 0.404); P.harness((0.142, 0.044, 0.004), cover=M.lea, width=0.060, thick=0.021); P.hips(0.148, pouch=False)
+    return G
+
+
+# ------------------------------------------------------------------ 排雪筒の背嚢「雪崩」: the red housing of a snow blower on a carrying frame, its screw in the open mouth; the chute goes up between two canvas bags and bends outwards
+def bp_nadare():
+    C = (0.255, 0.0160, 0.0110); M = sewn('n', (0.046, 0.049, 0.052), web=(0.026, 0.027, 0.028), pale=2.0, crease=0.0024, scuff=0.3); cv = red_cloth('cvn', (0.200, 0.0150, 0.0110), 'canvas', p=0.0018, crease=0.0040, creasesc=16)
+    k_ = dict(rough=0.42, metal=0.0, wear=0.95, wearc=(0.120, 0.062, 0.036), wearm=0.2, wearr=0.5, edge=0.0036, patina=((0.060, 0.022, 0.012), 0.40), scratch=0.75, grain=0.0004, noisec=0.24, dirt=0.3); rd = hard('rdn', C, **k_); ye = hard('yen', (0.440, 0.235, 0.022), **k_); bk = shade('bkn', (0.014, 0.014, 0.015)); rub = shade('rbn', (0.020, 0.020, 0.021), rough=0.7)
+    st = steel('stn', (0.330, 0.335, 0.340), rough=0.36); ir = hard('irn', (0.190, 0.190, 0.188), rough=0.44, metal=0.75, wear=0.95, wearc=(0.50, 0.50, 0.49), wearm=0.95, wearr=0.28, edge=0.0040, patina=((0.110, 0.050, 0.022), 0.40), scratch=0.8, noisec=0.3, dirt=0.25); am = hard('amn', (0.560, 0.215, 0.018), rough=0.16, metal=0.0, wear=0.2, scratch=0.3, dirt=0.12)
+    P = Pk('bp_nadare', 96, M, st, cordm('con', (0.34, 0.24, 0.06)), gain=0.92); G, put = P.G, P.put
+    o, T = P.bag((0, 0.262, 0.056), (0.330, 0.400, 0.094), M.cl, (0.036, 0.036), r=0.030, pin=0.8, res=0.0125)
+    # the housing: a trough open to the outside, a plate at either end, skids below
+    CY, CZ, R0, HX = 0.086, 0.128, 0.1060, 0.186; X = lambda x, r, a: (x, CY + r * math.sin(a), CZ + r * math.cos(a)); AA = [RAD(lerp(62, 302, i / 40)) for i in range(41)]
+    G.loft([[X(x, R0, a) for a in AA] + [X(x, R0 - 0.0052, a) for a in AA[::-1]] for x in (-HX, -HX / 3, HX / 3, HX)], rd, sharp=40, dens=1.1)
+    side = [(CZ + 0.1130 * math.cos(a), CY + 0.1130 * math.sin(a)) for a in (RAD(lerp(66, 290, i / 30)) for i in range(31))] + [(CZ + 0.098, -0.022), (CZ + 0.112, 0.000), (CZ + 0.104, 0.090), (CZ + 0.078, 0.176)]
+    for s in (1, -1):
+        G.loft([[(s * x, y, z) for z, y in (side if s < 0 else side[::-1])] for x in (HX - 0.001, HX + 0.0055)], rd, sharp=30, dens=1.1)
+        G.lathe([(0.0300, 0), (0.0300, 0.0060), (0.0240, 0.0095), (0.0120, 0.0100), (0.0110, 0.0150), (0, 0.0155)] if s > 0 else [(0, -0.0155), (0.0110, -0.0150), (0.0120, -0.0100), (0.0240, -0.0095), (0.0300, -0.0060), (0.0300, 0)], (s * (HX + 0.0050), CY, CZ), 'x', ir, seg=32, cap=False, sharp=40)
+        for a in (80, 130, 180, 230, 280): y, z = CY + 0.0960 * math.sin(RAD(a)), CZ + 0.0960 * math.cos(RAD(a)); put('bon', lambda: rivet(G, st, 0.0056, 0.0036), at(s * (HX + 0.0056), y, z, (s, 0, 0)))
+        G.cbox(s * (HX + 0.0100), -0.016, CZ + 0.020, 0.0070, 0.0110, 0.0780, ir, bev=0.003)
+    # the screw: left and right hand, towards the gear case in the middle
+    TH = [i / 72 for i in range(73)]
+    for s in (1, -1):
+        rings = []
+        for t in TH: x = s * lerp(0.176, 0.030, t); a = s * (TAU * 2.25 * t) + (0.6 if s > 0 else 0.6 + PI); r = 0.0880 - 0.0055 * (math.sin(TAU * 2.25 * t * 9) > 0.55); rings.append([X(x - 0.0026, 0.0160, a), X(x - 0.0026, r, a), X(x + 0.0026, r, a), X(x + 0.0026, 0.0160, a)][::1 if s > 0 else -1])
+        G.loft(rings, ir, sharp=35, dens=1.2)
+    G.cyl((-HX, CY, CZ), (HX, CY, CZ), 0.0165, ir, seg=24); G.lathe([(0.0180, -0.0320), (0.0300, -0.0250), (0.0340, -0.0100), (0.0340, 0.0100), (0.0300, 0.0250), (0.0180, 0.0320)], (0, CY, CZ), 'x', bk, seg=36, cap=False, sharp=50); [put('bgn', lambda: rivet(G, st, 0.0046, 0.0034), at(0.0, CY + 0.034 * math.sin(a), CZ + 0.034 * math.cos(a), (0, math.sin(a), math.cos(a)))) for a in (-0.5, 0.15, 0.8)]
+    # the bar over the mouth, striped; the scraper below
+    zb, yb = CZ + 0.0640, CY + 0.1060; G.cbox(0, yb, zb, HX * 2 + 0.012, 0.0300, 0.0080, ye, bev=0.0022)
+    for i in range(8): x = -0.168 + i * 0.048; put('hzn', lambda: [G.board([(-0.0210, -0.0146), (0.0000, -0.0146), (0.0210, 0.0146), (0.0000, 0.0146)], 0.0016, bk, bev=0.0004, seg=1, step=0)], at(x, yb, zb + 0.0040))
+    G.cbox(0, CY - 0.0970, CZ + 0.0560, HX * 2, 0.0120, 0.0100, ir, bev=0.002)
+    # the chute
+    path = smooth_path([(0, 0.168, 0.132), (0, 0.260, 0.136), (0, 0.380, 0.136), (0, 0.470, 0.140), (0, 0.532, 0.164), (0, 0.556, 0.212), (0, 0.548, 0.250)], 0.010); path = [Vector(p) for p in path]; n = len(path) - 1
+    def sec(i, e):
+        t = i / n; d = (path[min(n, i + 1)] - path[max(0, i - 1)]).normalized(); N_ = Vector((1, 0, 0)).cross(d).normalized(); w, h = lerp(0.0480, 0.0640, t ** 1.6) - e, lerp(0.0420, 0.0350, t) - e; f = lambda v: math.copysign(abs(v) ** 0.42, v)
+        return [tuple(path[i] + Vector((1, 0, 0)) * (w * f(math.cos(a))) + N_ * (h * f(math.sin(a)))) for a in (TAU * (j + 0.5) / 32 for j in range(32))]
+    G.loft([sec(i, 0) for i in range(n + 1)], rd, cap=False, sharp=50, dens=1.1); G.loft([sec(i, 0.0042) for i in range(n, -1, -1)], bk, cap=False, sharp=50); G.loft([sec(n, 0), sec(n, 0.0042)], ir, cap=False, sharp=20)
+    for k, e in ((int(n * 0.40), 0.0030), (int(n * 0.66), 0.0030), (n - 1, 0.0034)): q = [Vector(p) for p in sec(k, -e)]; G.tube(q, 0.0040, ir if k < n - 1 else ye, seg=10, closed=True)
+    G.lathe([(0.0440, 0.196), (0.0555, 0.198), (0.0570, 0.202), (0.0570, 0.212), (0.0555, 0.216), (0.0440, 0.218)][::-1], (0, 0, 0.133), 'y', bk, seg=56, cap=False, sharp=40)
+    for i in range(18): a = TAU * i / 18; put('tth', lambda: [G.cbox(0, 0, 0.0030, 0.0090, 0.0130, 0.0070, ir, bev=0.0012)], at(0.0550 * math.sin(a), 0.207, 0.133 + 0.0550 * math.cos(a), (math.sin(a), 0, math.cos(a))))
+    # two canvas bags beside it, a lid and a strap each
+    for s in (1, -1):
+        b = G.soft((s * 0.1270, 0.316, 0.128), (0.1120, 0.196, 0.094), cv, r=0.028, res=0.0110, slack=0.12, press=0.0010, pin=0.6, hold=('back',), rough=0.010, fold=0.009); t = G.tree(b)
+        P.sew(t, [(s * 0.1270 + x, 0.352) for x in (-0.050, -0.025, 0, 0.025, 0.050)], M.web, 0.0110); P.down(t, s * 0.1270, (0.404, 0.232), w=0.022) if False else G.strip([(s * 0.1270, y, 0.6) for y in (0.398, 0.360, 0.320, 0.280, 0.240)], 0.022, M.web, t, D, lift=0.0010); put('bkn2', lambda: [G.cbox(0, 0, 0.0040, 0.0300, 0.0220, 0.0060, st, bev=0.0018), G.cbox(0, 0, 0.0066, 0.0190, 0.0060, 0.0040, bk, bev=0.001)], P.on(t, (s * 0.1270, 0.330, 0.6)))
+        if s > 0: tg = cloth('tgn', (0.020, 0.019, 0.018), 'canvas', p=0.0016, crease=0, decals=[dict(img=dec('tape_nadare'), at=(s * 0.1270, 0.268, 0.170), n=D, w=0.0900, h=0.0236, rough=0.8, relief=0.0005, worn=0.06, depth=0.08)]); qt = G.board(rect(0.0960, 0.0290, 0.003, 3), 0.0022, tg, bev=0.0006, step=0.010); G.drape(qt, t, D, lift=0.0016, at=(s * 0.1270, 0.268, 0))
+    # the frame, a turning lamp on its left post
+    for s in (1, -1): G.tube([(s * 0.1760, -0.030, 0.030), (s * 0.1760, 0.120, 0.024), (s * 0.1760, 0.420, 0.024), (s * 0.1620, 0.466, 0.026), (s * 0.1100, 0.484, 0.028), (0, 0.486, 0.028)], 0.0092, st, seg=14, bend=0.03)
+    L_ = (-0.1640, 0, 0.040); G.lathe([(0.0250, 0.474), (0.0270, 0.478), (0.0270, 0.490), (0.0240, 0.495), (0.0200, 0.496)][::-1], L_, 'y', bk, seg=32, cap=False, sharp=40); G.lathe([(0.0215, 0.494), (0.0215, 0.520), (0.0190, 0.533), (0.0110, 0.541), (0, 0.543)][::-1], L_, 'y', am, seg=32, cap=False, sharp=60); G.lathe([(0.0222, 0.506), (0.0230, 0.508), (0.0222, 0.510)][::-1], L_, 'y', st, seg=32, cap=False)
+    P.back(0.140, 0.000, 0.404); P.harness((0.142, 0.044, 0.004), cover=M.lea, width=0.060, thick=0.021); P.hips(0.148, pouch=False)
     return G
 
 

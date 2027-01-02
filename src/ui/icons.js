@@ -977,6 +977,14 @@ const LOOT = {
     <path d="M29.2 18.2 Q30.6 12.2 32 8 L43.6 18.4 Q38.4 20 32.4 21.4z" fill="#8e5d2a"/><path d="M30.6 17.8 Q31.8 12.6 32.8 9.6 L36 12.4 Q33.4 15.6 31.8 19z" fill="#c08a4c"/>
     <ellipse cx="38.2" cy="12.6" rx="10.2" ry="5.2" transform="rotate(42 38.2 12.6)" fill="#b98144"/><ellipse cx="38.9" cy="11.8" rx="8" ry="3.7" transform="rotate(42 38.9 11.8)" fill="#7a4c20"/><ellipse cx="38.4" cy="12.2" rx="3" ry="1.5" transform="rotate(42 38.4 12.2)" fill="#2a180a"/>
     <g fill="none" stroke="#8fa08c" stroke-width="1.4" stroke-linecap="round" opacity=".8"><path d="M11.5 48 a8 8 0 0 0 -2 -6.5"/><path d="M16 48.4 a13 13 0 0 0 -3.4 -10.4"/></g>`),
+  // 「雪崩」の遺品 (北方研究施設 boss, src/boss-nadare.js): an amber turning lamp on its black foot, snow on the base
+  l_nadare: () => svg(50, 50, `
+    <path d="M1 15 L16 20 V30 L1 33z" fill="#ffc862" opacity=".30"/><path d="M49 13 L34 20 V30 L49 35z" fill="#ffc862" opacity=".30"/>
+    <ellipse cx="25" cy="45" rx="19" ry="3.6" fill="#0c0d0d" opacity=".5"/><path d="M8 37 H42 L44 43 Q44 46 40 46 H10 Q6 46 6 43z" fill="#25282a"/><path d="M8 37 H42 L42.8 39.4 H7.2z" fill="#4b5052"/><path d="M12 33.4 H38 V37.6 H12z" fill="#8f9696"/><path d="M12 33.4 H38 V34.8 H12z" fill="#d3d8d6"/>
+    <path d="M14 33.6 V16 Q14 5.5 25 5.5 Q36 5.5 36 16 V33.6z" fill="#b8610f"/><path d="M16 33.6 V16.4 Q16 7.4 25 7.4 Q34 7.4 34 16.4 V33.6z" fill="#e0881e"/>
+    <path d="M19.6 29.5 Q17.6 21 22 14.6 L28.6 16.4 Q25.6 22 27.4 29.5z" fill="#fff0c0"/><path d="M19.6 29.5 Q17.6 21 22 14.6 L24 15.2 Q20.6 21.6 22.4 29.5z" fill="#c9cfcc"/><circle cx="27" cy="22" r="3.2" fill="#fffbe6"/><path d="M19 29.4 H31.4 V33.6 H19z" fill="#5a3410"/>
+    <g stroke="#8a460a" stroke-width=".9" opacity=".7"><path d="M14.6 13.6 H35.4 M14 19 H36 M14 24.4 H36 M14 29.8 H36"/></g><path d="M17.8 28 V16 Q18 10.6 22.4 9" fill="none" stroke="#ffe6ae" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M6 44.6 Q9 40.6 13.6 42.2 Q17 39.8 21 43 Q23 44.4 22.4 46 H8 Q5.4 46 6 44.6z" fill="#dfe8ee"/><path d="M31 46 Q32.6 42.6 36.6 43.4 Q40.6 41.4 43.6 44.8 L43 46z" fill="#c8d5de"/><g fill="#9aa0a0"><circle cx="27" cy="41.6" r="1.1"/><circle cx="31" cy="41.6" r="1.1"/></g>`),
   // 「大錨」の遺品 (灰浦港 boss, src/boss-ikari.js): one stud link of an anchor chain, forged, rust in the crown, strokes of a chisel inside
   l_ikari: () => svg(50, 50, `
     <g transform="rotate(-32 25 25)"><ellipse cx="26" cy="27.4" rx="21.5" ry="14.6" fill="#0c0d0d" opacity=".5"/>

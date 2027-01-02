@@ -415,6 +415,7 @@ export class Throwables {
     this.fxExplosion(o);
     g.audio.sfx('explosion', { pos: o.clone() });
     g.glass?.blast(o, 6);   // blast shatters nearby window panes (src/glass.js)
+    for (const b of ph.near(o.x, o.z, 3)) b.blast?.(o);   // heaps of snow (src/boss-nadare.js)
     const selfKill = { name: '自分の破片手榴弾', alive: false, pos: o.clone(), faction: 'none' };
     const targets = [];
     if (P.alive && (g.state === 'raid' || g.state === 'dying')) targets.push(P);
