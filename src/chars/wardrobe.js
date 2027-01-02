@@ -285,6 +285,12 @@ export const LOOK = {
     const o = soldier(b, r, { face: 'face_g', top: '#202a42', pants: '#1c212e', gloves: '#b4b5ae', armour: '#2b3446', noHelmet: true, noHat: true, noBag: true, band: '#c8c9c2', both: true, boots: '#141518', high: 1, body: { build: [1.07, { wide: 1.05, chest: [1.05, 1.05], belly: [1.0, 1.04], hips: [1.02, 1.02], arm: 1.04, leg: 1.02, neck: 1.04 }], stand: { ready: 1 }, dirt: [0.2, 0.3], more: { kneel: 0 } } });
     return o;
   },
+  /** 「大錨」: a heavy work coat in oxide red, leather gloves, nothing of the face (mask, anchor, chain, controls: boss-ikari.js); his riggers in slate work clothes, white helmets with an orange band, orange waistcoats. */
+  stevedore(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#46525a', pants: '#2c3134', gloves: '#8a6a3c', armour: '#8a4a1c', helmet: '#bdb9ab', rig: '#3a3c38', bag: '#4a4a42', band: '#b85a1e', both: true, boots: '#1d1b19', noHat: true, high: 1, body: { build: { strong: 2, mid: 1, square: 1 }, dirt: [0.6, 0.9] } }); if (!o.has) o.list.push(p('hm_bump', { 1: '#bdb9ab', 3: '#b85a1e' })); o.list.push(p('facecloth', '#3a3530')); return o; }
+    const out = [p('b_coat', { 1: '#38201a', 2: '#38201a', 3: '#262321', 5: glove('#4a3320') }), p('h_balaclava', '#1c1611')]; gloved(out, '#4a3320');
+    return body({ bind: 'coat', list: out }, r, { build: [1.11, { wide: 1.17, chest: [1.17, 1.13], belly: [1.12, 1.18], hips: [1.10, 1.10], arm: 1.20, leg: 1.14, neck: 1.12 }], stand: { ready: 1 }, dirt: [0.7, 0.85], more: { wide: 1.6, lean: 0.02, kneel: 0 } });
+  },
   /** 「黒潮」: a captain of the merchant navy, navy band with a white stripe. */
   captain(b, boss, r) {
     if (!boss) { const face = pick(r, FACES), out = [p('b_coat'), head(face)], a = 1; rig(out, b.rig, a, {}); if (!helmet(out, b.helmet, { helmet: '#a98a24' })) out.push(p('hood', '#9a7c1c')); else headMark(out, b, NAVY); out.push(p('sv_coat', { 1: '#a8481c', 2: '#5a2a14' }), { part: 'vl_coat', tint: { 2: [0.19, 0.19, 0.18] } }); bag(out, b.bag, {}, a); bands(out, NAVY, true, 'band', '#8f918c'); return body({ bind: 'coat', list: out }, r, { build: { mid: 2, big: 2, square: 2, tall: 1 }, stand: { hang: 2, cradle: 2, side: 1, port: 1 }, dirt: [0.85, 1.0] }); }

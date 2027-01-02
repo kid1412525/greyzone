@@ -1,7 +1,7 @@
 // ============================================================
 // GREYZONE — ボスレイド (BOSS RAID): a special deploy from the map-select dialog.
 //  • Lv.20+, entry fee per map. The bosses come one after another (WAIT s between them), the map's own boss last and strongest (src/boss-stage.js):
-//    every boss belongs to one map only (EXTRA): 旧第七物流区画 金剛 + 2 of 轟鉄/鶚/鬼熊 · 宇宙基地 月蝕 + 2 of 織女/羅針/天秤 · 天ノ岬射場 白炎 + 2 of 野分/鳶/零時 · 灰沢ダム 山鳴 + 2 of 堰守/熊蜂/木霊 · 霧ヶ崎旧市街 朧 + 2 of 土竜/不知火/幻灯 ·
+//    every boss belongs to one map only (EXTRA): 旧第七物流区画 金剛 + 2 of 轟鉄/鶚/鬼熊 · 宇宙基地 月蝕 + 2 of 織女/羅針/天秤 · 天ノ岬射場 白炎 + 2 of 野分/鳶/零時 · 灰沢ダム 山鳴 + 2 of 堰守/熊蜂/木霊 · 霧ヶ崎旧市街 朧 + 2 of 土竜/不知火/幻灯 · 灰浦港 黒潮 + 2 of 鱶/夜光/大錨 ·
 //    the others their own three. Escorts +1 and tougher,
 //    most drifters / mercenaries removed, no drifter waves.
 //  • HUD: remaining bosses with health bars, elapsed time, reward-cache state, personal best.
@@ -30,6 +30,7 @@ import './boss-raicho.js';      // 北方研究施設: 送電技師「雷鳥」
 import './boss-shiranui.js';    // 霧ヶ崎旧市街: 火消し頭「不知火」
 import './boss-gento.js';       // 霧ヶ崎旧市街: 映写技師「幻灯」
 import './boss-yako.js';        // 灰浦港: 灯台守「夜光」
+import './boss-ikari.js';       // 灰浦港: 荷役頭「大錨」
 import './boss-kumabachi.js';   // 灰沢ダム: 蜂飼い「熊蜂」
 import './boss-kodama.js';      // 灰沢ダム: 漏水監視員「木霊」
 import './boss-rashin.js';      // 宇宙基地: 磁場技師「羅針」
@@ -76,7 +77,7 @@ const TIER_NOTE = {
 const CASE_GUNS = ['w_hk416', 'w_mpx', 'w_usas', 'w_mk20', 'w_ssg08', 'w_raitei'];   // 赤い銃は redRewards の専用枠だけ
 let selTier = 'normal';
 const HOME = { outskirts: ['kng'], facility: ['hsm'], metro: ['obr'], harbor: ['kur'], dam: ['ymn'], space: ['gsk'], launch: ['hkn'] };
-const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'rai'], metro: ['mgr', 'srn', 'gnt'], harbor: ['fka', 'yak'], dam: ['skm', 'kmb', 'kdm'], space: ['ori', 'rsn', 'tnb'], launch: ['nwk', 'tob', 'rej'] };   // all of them live on that map and nowhere else (checked below); more than two = two of them, another pair every time
+const EXTRA = { outskirts: ['cmd', 'brt', 'snp'], facility: ['szr', 'rai'], metro: ['mgr', 'srn', 'gnt'], harbor: ['fka', 'yak', 'ikr'], dam: ['skm', 'kmb', 'kdm'], space: ['ori', 'rsn', 'tnb'], launch: ['nwk', 'tob', 'rej'] };   // all of them live on that map and nowhere else (checked below); more than two = two of them, another pair every time
 export { HOME as BR_HOME, EXTRA as BR_EXTRA };      // for the test of the line-ups (tools/economy/test/t-b1-bosses.mjs)
 const CACHE_AT = { outskirts: { x: 16, z: -26 }, facility: { x: 9, z: -8 }, metro: { x: 6, z: -42 }, harbor: { x: 60, z: 3 }, dam: { x: 0, z: 40 }, space: { x: 0, z: -78 }, launch: { x: 44, z: 14 } };   // dam: middle of the crest road
 const WAIT = 25, FIRST = 6;   // seconds to the next boss, to the first one

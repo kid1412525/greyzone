@@ -527,6 +527,8 @@ export const ECON_TABLE = {
   bp_shiranui: [125000,null,50000,5,0],
   l_gento: [800000,null,400000,4,0],
   bp_gento: [125000,null,50000,5,0],
+  l_ikari: [800000,null,400000,4,0],
+  bp_ikari: [125000,null,50000,5,0],
   l_tenbin: [800000,null,400000,4,0],
   bp_tenbin: [125000,null,50000,5,0],
   l_rashin: [800000,null,400000,4,0],

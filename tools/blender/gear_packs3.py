@@ -1,7 +1,7 @@
 # Backpacks, third group: the packs of the bosses (all red tier). Blender -b --factory-startup --python tools/blender/gear_packs3.py -- bp_yako [look] [S=2048]
 # Own designs (no outside drawings). Each has a shape of its own that can be told by its outline, and one large face in red; the second colour is the metal of its trade:
 #   鶚 three rifle tubes under a red shield · 朧 a faceted black hood with a red moon · 山鳴 three powder kegs on a carrying frame · 雷鳥 insulators beside a cream shell
-#   夜光 a lighthouse lantern · 羅針 an eight-sided compass case · 天秤 two balls hung on a beam · 不知火 a knotted cloth of sashiko · 熊蜂 seven cells of a comb · 野分 a louvred weather hut · 鳶 an open parachute · 木霊 two listening horns · 幻灯 a reel of film on a red case
+#   夜光 a lighthouse lantern · 羅針 an eight-sided compass case · 天秤 two balls hung on a beam · 不知火 a knotted cloth of sashiko · 熊蜂 seven cells of a comb · 野分 a louvred weather hut · 鳶 an open parachute · 木霊 two listening horns · 幻灯 a reel of film on a red case · 大錨 an anchor on a netted cargo sack
 # Frame as in gear_packs2.py: outside towards +z, x right, y up from the hips (shoulders at 0.52), the wearer's back is the plane z = 0.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gear_packs2 import *
@@ -514,6 +514,63 @@ def bp_gento():
     G.lathe([(0.030, 0.054), (0.030, 0.066), (0.024, 0.070), (0.024, 0.084), (0.034, 0.086), (0.034, 0.091), (0.014, 0.100), (0, 0.101)], (x, y, z), 'y', dk, seg=32, cap=False, sharp=40)
     setdown(G, [G.lathe([(0.0250, 0.030), (0.0250, 0.066), (0.0285, 0.068), (0.0285, 0.092), (0.0240, 0.094)], (0, 0, 0), 'z', dk, seg=40, cap=False, sharp=40), G.lathe([(0.0290, 0.074), (0.0305, 0.078), (0.0290, 0.082)], (0, 0, 0), 'z', br, seg=40, cap=False), G.lathe([(0.0250, 0.088), (0.0170, 0.0935), (0, 0.0965)], (0, 0, 0), 'z', gl, seg=36, cap=False)], at(x, y + 0.004, z))
     P.back(0.140, -0.022, 0.410); P.harness((0.146, 0.044, 0.004), cover=M.lea, width=0.060, thick=0.021); P.hips(0.150, pouch=False)
+    return G
+
+
+# ------------------------------------------------------------------ 荷役袋「大錨」: a red canvas cargo sack in a rope net, gathered at the neck under a lifting ring; an old anchor in front, its chain round the foot of the sack
+def bp_ikari():
+    C = (0.245, 0.0170, 0.0120); M = sewn('i', (0.052, 0.040, 0.028), web=(0.034, 0.027, 0.020), pale=2.0, crease=0.0024, scuff=0.3); rd = red_cloth('rdi', C, 'canvas', p=0.0018, crease=0.0042, creasesc=15, fade=0.55, scuff=0.26); rp = cloth('rpi', (0.46, 0.360, 0.205), 'lace', rough=0.85, bump=0.0012, fade=0.4, crease=0, dirt=0.38)
+    ir = hard('iri', (0.042, 0.043, 0.045), rough=0.50, metal=0.35, wear=0.95, wearc=(0.36, 0.35, 0.33), wearm=0.9, wearr=0.34, edge=0.0034, patina=((0.110, 0.040, 0.016), 0.45), scratch=0.7, grain=0.0007, grainsc=240, noisec=0.3, dirt=0.25); st = steel('sti', (0.300, 0.295, 0.280), rough=0.36); br = gold('bri', rough=0.36)
+    P = Pk('bp_ikari', 95, M, br, rp, gain=0.92); G, put = P.G, P.put
+    form = lambda x, y, z, p: Vector((p.x * (1 - 0.06 * max(0, -y) ** 2 - 0.34 * max(0, (y - 0.35) / 0.65) ** 1.7), p.y, 0.012 + (p.z - 0.012) * (1 - 0.30 * max(0, (y - 0.35) / 0.65) ** 1.7) + (0.022 * (1 - x * x) * (1 - y * y) if z > 0 else 0)))
+    o, T = P.bag((0, 0.198, 0.108), (0.420, 0.470, 0.208), rd, (0.085, 0.080), r=0.060, pin=0.62, slack=0.14, res=0.0120, shape=form)
+    # the gathered neck and its frill
+    nk = G.soft((0, 0.452, 0.088), (0.176, 0.096, 0.104), rd, r=0.044, res=0.0105, slack=0.16, press=0.0010, pin=0.5, hold=(), rough=0.012, fold=0.012, shape=lambda x, y, z, p: Vector((p.x * (0.84 + 0.36 * y * y), p.y, 0.088 + (p.z - 0.088) * (0.84 + 0.34 * y * y)))); tn = G.tree(nk)
+    for k in range(4): y = 0.431 + 0.0098 * k; ring_ = [Vector((math.cos(TAU * i / 40), 0, math.sin(TAU * i / 40))) for i in range(40)]; ring_ = [Vector((0.0, y, 0.088)) + e * (G.on(tn, (e.x * 0.2, y, 0.088 + e.z * 0.2), (e.x, 0, e.z))[0] - Vector((0, y, 0.088))).dot(e) for e in ring_]; ring_ = [(ring_[i - 1] + ring_[i] + ring_[(i + 1) % 40]) / 3 + Vector((math.cos(TAU * i / 40), 0, math.sin(TAU * i / 40))) * 0.0034 for i in range(40)]; G.tube(ring_, 0.0054, rp, seg=10, closed=True)
+    G.tube([(0.0300 * math.cos(TAU * i / 36), 0.5330 + 0.0360 * math.sin(TAU * i / 36), 0.088) for i in range(36)], 0.0068, st, seg=14, closed=True)
+    for s in (1, -1): rope(G, [(s * 0.072, 0.452, 0.098), (s * 0.058, 0.486, 0.100), (s * 0.030, 0.508, 0.094), (s * 0.012, 0.502, 0.088)], 0.0052, rp)
+    # the net: two families of ropes over the front and the flanks, a knot where they cross
+    front = lambda x, y: G.on(T, (x, y, 0.6), D)[0]; XM, Y0, Y1 = 0.176, 0.030, 0.392; pit = 0.088
+    def line(q, s):
+        P_ = [];
+        for i in range(61):
+            t = -0.5 + i / 60 * 1.0; x = t * 0.75; y = q + s * x
+            if abs(x) <= XM and Y0 <= y <= Y1 and abs(x) < 0.186 - 0.30 * max(0, y - 0.315): P_.append(Vector((x, y, front(x, y).z + 0.0046)))
+        return P_
+    for s in (1, -1):
+        for k in range(-3, 9):
+            L = line(0.022 + pit * k, s)
+            if len(L) > 5: rope(G, L[::2] + ([L[-1]] if len(L) % 2 == 0 else []), 0.0040, rp, n=8, ds=0.010)
+    for a in range(-6, 16):
+        for j in range(-5, 6):
+            x = pit * j / 2; y = 0.022 + pit * a / 2
+            if (a + j) % 2 or abs(x) > XM - 0.004 or not Y0 < y < Y1 - 0.004 or abs(x) > 0.180 - 0.30 * max(0, y - 0.315): continue
+            p = front(x, y); put('kni', lambda: [G.lathe([(0.0098, -0.002), (0.0108, 0.003), (0.0084, 0.0082), (0.0036, 0.0102), (0, 0.0104)], (0, 0, 0), 'z', rp, seg=16, cap=False), G.tube([(0.0070 * math.cos(TAU * i / 16), 0.0052 * math.sin(TAU * i / 16), 0.0078) for i in range(16)], 0.0027, rp, seg=7, closed=True)], at(x, y, p.z))
+    eg = [(-0.100, Y1), (-0.050, Y1), (0, Y1), (0.050, Y1), (0.100, Y1), (0.148, 0.372), (0.172, 0.335), (XM, 0.290), (XM, 0.230), (XM, 0.170), (XM, 0.110), (0.170, 0.060), (0.140, Y0), (0.070, Y0), (0, Y0)]; eg += [(-x, y) for x, y in eg[-2:4:-1]]
+    eg = smooth_path([(x, y, 0) for x, y in eg + eg[:1]], 0.012); eg = [Vector((q.x, q.y, front(q.x, q.y).z + 0.0056)) for q in eg]; rope(G, eg, 0.0056, rp, n=9, ds=0.010)
+    for s in (1, -1):
+        for x0, x1 in ((0.030, 0.022), (0.088, 0.056)): rope(G, [front(s * lerp(x0, x1, t), lerp(Y1, 0.418, t)) + Vector((0, 0, 0.0050)) for t in (0, 0.5, 1)] + [G.on(tn, (s * x1 * 0.96, 0.432, 0.6), D)[0] + Vector((0, 0, 0.0060))], 0.0044, rp, n=8, ds=0.010)
+    # the anchor
+    zf = max(front(x, y).z for x, y in ((0, 0.10), (0, 0.20), (0, 0.30), (0.06, 0.12), (-0.06, 0.12))) + 0.0090; KA = 1.26; A0 = T_((0, -0.046, zf)) @ Matrix.Diagonal((KA, KA, 1.25, 1))
+    sh = G.loft([[(-w, y, -d), (w, y, -d), (w, y, d), (-w, y, d)] for y, w, d in ((0.070, 0.0150, 0.0115), (0.150, 0.0120, 0.0100), (0.300, 0.0098, 0.0086), (0.352, 0.0112, 0.0090))], ir, sharp=30, dens=1.2); q = [sh]
+    arc = lambda t, r=0.1180: (r * math.sin(t), 0.168 - r * math.cos(t) * 0.94); n = 30; rings = []
+    for i in range(n + 1): t = lerp(-1.18, 1.18, i / n); w = 0.0125 * (1 - abs(t) / 1.7); ou, in_ = arc(t, 0.1180 + w), arc(t, 0.1180 - w); rings.append([(*ou, -0.0095), (*in_, -0.0095), (*in_, 0.0095), (*ou, 0.0095)])
+    q.append(G.loft(rings, ir, sharp=30, dens=1.3))
+    for s in (1, -1):
+        c = Vector((*arc(s * 1.05, 0.1120), 0)); a = s * -0.62; F_ = [(0, 0.052), (0.021, 0.018), (0.0245, -0.014), (0.012, -0.024), (-0.012, -0.024), (-0.0245, -0.014), (-0.021, 0.018)]; q.append(G.move(G.board(soften(F_, 0.005), 0.0068, ir, bev=0.0020, seg=2, step=0, sharp=40, dens=1.3, dome=lambda x, y: -0.006 * (x / 0.0245) ** 2), T_((c.x, c.y + 0.006, 0.0085)) @ Matrix.Rotation(a, 4, 'Z')))
+        q.append(G.lathe([(0.0062, 0), (0.0080, 0.045), (0.0094, 0.084), (0.0094, 0.0900)] if s > 0 else [(0.0094, -0.0900), (0.0094, -0.084), (0.0080, -0.045), (0.0062, 0)], (0, 0.322, 0), 'x', ir, seg=20, cap=False, sharp=50)); q.append(G.lathe([(0, -0.0135), (0.0095, -0.0095), (0.0135, 0), (0.0095, 0.0095), (0, 0.0135)], (s * 0.0980, 0.322, 0), 'x', ir, seg=22, cap=False, sharp=80))
+    q += [G.lathe([(0.0160, -0.0110), (0.0172, -0.0090), (0.0172, 0.0090), (0.0160, 0.0110)], (0, 0.322, 0), 'x', ir, seg=24, sharp=40), G.cyl((0, 0.345, -0.013), (0, 0.345, 0.013), 0.0050, st, seg=14), G.tube([(0.0215 * math.cos(TAU * i / 30), 0.3660 + 0.0215 * math.sin(TAU * i / 30), 0.0) for i in range(30)], 0.0048, st, seg=12, closed=True)]
+    [G.move(e, A0) for e in q]
+    for y in (0.268, 0.140): z = front(0.05, y).z; G.strip([(-0.056, y, z + 0.002), (-0.026, y, zf + 0.002), (-0.0135, y, zf + 0.0120), (0, y, zf + 0.0128), (0.0135, y, zf + 0.0120), (0.026, y, zf + 0.002), (0.056, y, z + 0.002)], 0.024, M.lea, nrm=D, th=0.0034, ds=0.008); [put('rvi', lambda: rivet(G, br, 0.0048, 0.0030), at(s * 0.047, y, front(s * 0.047, y).z + 0.0060)) for s in (1, -1)]
+    # the chain round the foot
+    N = 27; W = [(0.196 * math.sin(t), 0.020 - 0.010 * math.cos(t), 0) for t in (lerp(-1.48, 1.48, i / (N - 1)) for i in range(N))]; W = [Vector((x, y, G.on(T, (x * 0.985, max(0.0, y), 0.6), D)[0].z + 0.0085)) for x, y, z in W if abs(x) < 0.192]
+    PP = even(W, 0.0195)
+    for i, p in enumerate(PP[1:-1], 1):
+        t = (PP[i + 1] - PP[i - 1]).normalized(); nz = Vector((p.x * 1.6, 0, 1)).normalized(); u = t.cross(nz).normalized(); v = u if i % 2 else nz; G.tube([p + t * (0.0158 * math.cos(a)) + v * (0.0094 * math.sin(a)) for a in (TAU * j / 18 for j in range(18))], 0.0034, ir if i % 4 else st, seg=8, closed=True)
+    # a roll of tarpaulin strapped below, the label on it
+    rl = G.soft((0, -0.062, 0.118), (0.330, 0.078, 0.100), M.cl, r=0.035, res=0.0125, slack=0.10, press=0.0012, pin=0.5, hold=(), rough=0.010, fold=0.008); tr = G.tree(rl); tg = cloth('tgi', (0.020, 0.018, 0.016), 'canvas', p=0.0016, crease=0, decals=[dict(img=dec('tape_ikari'), at=(0, -0.066, 0.165), n=D, w=0.118, h=0.0309, rough=0.8, relief=0.0005, worn=0.06, depth=0.08)]); qt = G.board(rect(0.124, 0.034, 0.003, 3), 0.0022, tg, bev=0.0006, step=0.010); G.drape(qt, tr, D, lift=0.0004, at=(0, -0.066, 0))
+    for s in (1, -1): G.strip([(s * 0.100, -0.062 + 0.12 * math.cos(TAU * i / 22 + 2.4), 0.118 + 0.12 * math.sin(TAU * i / 22 + 2.4)) for i in range(23)], 0.026, M.web, tr, lambda p: (0, p[1] + 0.062, p[2] - 0.118), ds=0.0105, curve=False, lift=0.0014, th=0.0028)
+    P.handle(0.470, x=0.044, z=0.020); P.back(0.140, 0.000, 0.404); P.harness((0.142, 0.044, 0.004), cover=M.lea, width=0.060, thick=0.021); P.hips(0.148, pouch=False)
     return G
 
 

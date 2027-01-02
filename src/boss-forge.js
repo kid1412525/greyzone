@@ -12,7 +12,7 @@ import { MASTER_LIVE } from './master-flag.js';
 import { MASTER_FORGE, CRAFT_COST } from './master-parts.js';   // 羅刹・白虹・宵闇の専用品の製作（値段はそこだけに書く）
 
 /** Relics of the bosses (any of them counts as 遺品). */
-export const RELICS = ['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio', 'l_yamanari', 'l_suzuran', 'l_orihime', 'l_sekimori', 'l_fuka', 'l_mogura', 'l_tobi', 'l_nowaki', 'l_hakuen', 'l_kumabachi', 'l_shiranui', 'l_tenbin', 'l_rashin', 'l_yako', 'l_raicho', 'l_reiji', 'l_gesshoku', 'l_kodama', 'l_gento'];
+export const RELICS = ['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio', 'l_yamanari', 'l_suzuran', 'l_orihime', 'l_sekimori', 'l_fuka', 'l_mogura', 'l_tobi', 'l_nowaki', 'l_hakuen', 'l_kumabachi', 'l_shiranui', 'l_tenbin', 'l_rashin', 'l_yako', 'l_raicho', 'l_reiji', 'l_gesshoku', 'l_kodama', 'l_gento', 'l_ikari'];
 /** give: item | part(何度でも作れる) | skin | decor. cost: 製作費. need: [id, n]; id 'relic' = any relic. */
 export const FORGE = [
   { id: 'f_rasetsu', item: 'w_rasetsu', need: [['w_kongo', 1], ['l_kongo', 1], ['l_bossmedal', 4]] },

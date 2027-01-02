@@ -977,6 +977,15 @@ const LOOT = {
     <path d="M29.2 18.2 Q30.6 12.2 32 8 L43.6 18.4 Q38.4 20 32.4 21.4z" fill="#8e5d2a"/><path d="M30.6 17.8 Q31.8 12.6 32.8 9.6 L36 12.4 Q33.4 15.6 31.8 19z" fill="#c08a4c"/>
     <ellipse cx="38.2" cy="12.6" rx="10.2" ry="5.2" transform="rotate(42 38.2 12.6)" fill="#b98144"/><ellipse cx="38.9" cy="11.8" rx="8" ry="3.7" transform="rotate(42 38.9 11.8)" fill="#7a4c20"/><ellipse cx="38.4" cy="12.2" rx="3" ry="1.5" transform="rotate(42 38.4 12.2)" fill="#2a180a"/>
     <g fill="none" stroke="#8fa08c" stroke-width="1.4" stroke-linecap="round" opacity=".8"><path d="M11.5 48 a8 8 0 0 0 -2 -6.5"/><path d="M16 48.4 a13 13 0 0 0 -3.4 -10.4"/></g>`),
+  // 「大錨」の遺品 (灰浦港 boss, src/boss-ikari.js): one stud link of an anchor chain, forged, rust in the crown, strokes of a chisel inside
+  l_ikari: () => svg(50, 50, `
+    <g transform="rotate(-32 25 25)"><ellipse cx="26" cy="27.4" rx="21.5" ry="14.6" fill="#0c0d0d" opacity=".5"/>
+    <path fill-rule="evenodd" d="M16 10.5 H34 Q47 10.5 47 25 Q47 39.5 34 39.5 H16 Q3 39.5 3 25 Q3 10.5 16 10.5z M17 18.6 Q10.8 18.6 10.8 25 Q10.8 31.4 17 31.4 H33 Q39.2 31.4 39.2 25 Q39.2 18.6 33 18.6z" fill="#3d3f3f"/>
+    <path d="M16 12.6 H34 Q44.8 12.6 44.9 24" fill="none" stroke="#a4a7a2" stroke-width="2.2" stroke-linecap="round"/><path d="M5.2 25 Q5.4 12.8 16 12.6" fill="none" stroke="#7b7e7a" stroke-width="2.2"/>
+    <path d="M5.4 27 Q6.6 37.2 16 37.4 H34 Q43 37.2 44.6 28" fill="none" stroke="#1f2121" stroke-width="2.6"/>
+    <path d="M40.5 15.4 Q45.4 19.6 45 26.5 L40.4 25.6 Q40.6 20.6 36.6 17.6z" fill="#8a4a22" opacity=".8"/><path d="M7.6 34 Q4.4 30.6 4.6 26 L9.6 26.4 Q9.8 29.6 12.2 31.6z" fill="#7a3d1c" opacity=".75"/>
+    <path d="M21.6 17 H28.4 L27.6 22.4 V27.6 L28.4 33 H21.6 L22.4 27.6 V22.4z" fill="#55585a"/><path d="M22.8 17.6 H24.4 L24 22.4 V27.6 L24.4 32.4 H22.8 L23.3 27.6 V22.4z" fill="#a9aca6"/>
+    <g stroke="#d8d2bd" stroke-width="1" stroke-linecap="round"><path d="M13.4 34 v3 M15.6 34 v3 M17.8 34 v3 M20 34 v3 M12.4 36.8 L21 34.2 M30 34 v3 M32.2 34 v3 M34.4 34.4 v1.5"/></g></g>`),
   // 「幻灯」の遺品 (霧ヶ崎旧市街 boss, src/boss-gento.js): a reel of film in its round brass tin, the first metre pulled out
   l_gento: () => svg(50, 50, `
     <ellipse cx="25" cy="28.5" rx="20.5" ry="17.5" fill="#4a3516"/><ellipse cx="25" cy="26" rx="20.5" ry="17.5" fill="#8d6c2c"/><ellipse cx="25" cy="26" rx="18.8" ry="15.9" fill="#c39a4a"/><ellipse cx="25" cy="26.4" rx="17.4" ry="14.6" fill="#2a1e14"/>
