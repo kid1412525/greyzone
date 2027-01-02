@@ -12,6 +12,7 @@ import { failed } from '../ready.js';
 import { weaponModelsMissing, retryWeaponModels } from '../weapon-models.js';
 import { propsMissing, retryProps } from '../prop-models.js';
 import { charsFailed, retryChars } from '../chars/assets.js';
+import { retrySurfaces } from '../surfaces.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const root = () => document.getElementById('loading');
@@ -39,7 +40,7 @@ export function problem(timely) {
 
 export function retry() {
   retryProps();
-  return Promise.all([retryWeaponModels(), retryChars()]);
+  return Promise.all([retryWeaponModels(), retryChars(), retrySurfaces()]);
 }
 
 /** 読み込み画面の上に問いを出す。押したボタンの値を返す。キー操作は下の画面へ渡さない。 */

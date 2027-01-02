@@ -33,13 +33,13 @@ const backHome = async () => { await ev(() => { [...document.querySelectorAll('b
 await setUi(true); await setup(); await money(5000000);
 await ev(() => { window.game.hideout.setTab('home', true); window.game.hideout.deploy(); }); await wait(1800);
 const before = await text('[data-so-cost]');
-await click('.so [data-sink=intel]'); await click('.so [data-sink=flare]'); await wait(300);
-const q = await quote({ mode: 'normal', map: 'harbor', tier: 'normal', intel: true, show: 'flare' });
+await click('.so [data-sink="intel:loot"]'); await click('.so [data-sink=flare]'); await wait(300);
+const q = await quote({ mode: 'normal', map: 'harbor', tier: 'normal', intel: 'loot', show: 'flare' });
 const foot = await text('[data-so-go]'), panel = await text('[data-so-cost]');
 ok('偵察と演出を選ぶと費用がすぐ変わる', before !== panel && foot.includes(yen(q.total)) && panel.includes(yen(q.total)) && panel.includes(yen(q.after)), { foot, panel });
 await ev(() => { const s = document.querySelector('.so-info'); s.scrollTop = 1e5; }); await wait(300); await shot('new_sortie'); await audit('出撃画面', '.so', '.so-tier, .so-cost, .so-ok, .so-info');
 await click('.so [data-mode=boss]'); await wait(500);
-const qb = await quote({ mode: 'boss', map: 'harbor', tier: 'normal', intel: true, show: 'flare' });
+const qb = await quote({ mode: 'boss', map: 'harbor', tier: 'normal', intel: 'loot', show: 'flare' });
 ok('ボスレイドに切り替えると参加費が入る', (await text('[data-so-cost]')).includes(yen(qb.total)) && qb.rows.entry > 0, qb.rows);
 await shot('new_sortie_boss');
 // 資金不足: 護衛・偵察・入場料の合計が足りない
@@ -51,8 +51,8 @@ await click('.so [data-a=cancel]'); await wait(600);
 ok('取り消すと何も引かれない', await money() === 1050000);
 // 実際の支払い
 await money(5000000); await ev(() => { window.game.hideout.setTab('home', true); window.game.hideout.deploy(); }); await wait(1500);
-await click('.so [data-sink=intel]'); await click('.so [data-sink=flare]'); await wait(300);
-const q2 = await quote({ mode: 'normal', map: 'harbor', tier: 'normal', intel: true, show: 'flare' });
+await click('.so [data-sink="intel:loot"]'); await click('.so [data-sink=flare]'); await wait(300);
+const q2 = await quote({ mode: 'normal', map: 'harbor', tier: 'normal', intel: 'loot', show: 'flare' });
 await click('.so [data-a=ok]'); ok('出撃できた', await through()); await wait(3000);
 const paid = 5000000 - await money();
 ok('実際に引かれた額 = 表示の合計（二重払いなし）', paid === q2.total, { paid, shown: q2.total, rows: q2.rows });
@@ -81,7 +81,7 @@ await backHome();
 for (const [mode, extra] of [['boss', null], ['ops', 'sop_out'], ['scav', null]]) {
   await setup(); await money(20000000); await ev(() => { localStorage.removeItem('x'); const P = window.game.profile; if (P.scav) P.scav.readyAt = 0; window.game.hideout.setTab('home', true); window.game.hideout.deploy(); }); await wait(1500);
   await click(`.so [data-mode=${mode}]`); await wait(400); if (extra) { await click(`.so [data-special=${extra}]`); await wait(500); }
-  if (mode !== 'scav') await click('.so [data-sink=intel]'); await wait(300);
+  if (mode !== 'scav') await click('.so [data-sink="intel:loot"]'); await wait(300);
   const map = await ev(() => document.querySelector('.so-map.sel').dataset.map);
   const want = await quote({ mode, map, tier: 'normal', special: extra, intel: mode !== 'scav' });
   await click('.so [data-a=ok]'); const went = await through(); await wait(3000); const got = 20000000 - await money();
@@ -93,8 +93,8 @@ for (const [mode, extra] of [['boss', null], ['ops', 'sop_out'], ['scav', null]]
 // ---- 従来の出撃画面
 await setUi(false); await wait(800); await setup(); await money(5000000);
 await ev(() => { window.game.hideout.setTab('loadout', true); window.game.hideout.deploy(); }); await wait(1800);
-const o0 = await text('.gz-ms [data-cost]'); await click('.gz-ms [data-sink=intel]'); await wait(300); const o1 = await text('.gz-ms [data-cost]');
-const oq = await quote({ mode: 'normal', map: 'harbor', tier: 'normal', intel: true });
+const o0 = await text('.gz-ms [data-cost]'); await click('.gz-ms [data-sink="intel:loot"]'); await wait(300); const o1 = await text('.gz-ms [data-cost]');
+const oq = await quote({ mode: 'normal', map: 'harbor', tier: 'normal', intel: 'loot' });
 ok('従来の画面にも費用が出て、選ぶと変わる', !!o0 && o0 !== o1 && o1.includes(yen(oq.total)), o1);
 await shot('old_sortie'); await audit('従来の出撃画面', '.gz-ms-foot', '.gz-ms-foot > *');
 await money(1050000); await click('.gz-ms [data-special=sop_out]'); await wait(700);

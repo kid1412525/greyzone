@@ -96,6 +96,13 @@ function loadTex(url, srgb) {
   });
 }
 
+/** 取れなかった面の画像を取り直す（読み込み画面の「もう一度読み込む」）。 */
+export function retrySurfaces() {
+  const names = [...sets].filter(([, s]) => s.failed).map(([n]) => n);
+  for (const n of names) sets.delete(n);
+  return Promise.all(names.map(loadSet));
+}
+
 function loadSet(name) {
   let s = sets.get(name);
   if (s) return s.promise;

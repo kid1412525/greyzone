@@ -13,7 +13,7 @@
 .gz-item.gz-rare-got-5 { --got: #ff5a62; }
 @keyframes gz-rare-got { 0% { box-shadow: 0 0 0 2px var(--got), 0 0 16px var(--got); } 100% { box-shadow: 0 0 0 1px transparent, 0 0 0 transparent; } }
 
-.gz-dia-card { position: fixed; bottom: 96px; right: 0; z-index: 9999; display: flex; align-items: center; gap: 8px; padding: 6px 22px 6px 30px; pointer-events: none; color: #fff;
+.gz-dia-card { position: fixed; bottom: 190px; right: 0; z-index: 9999; display: flex; align-items: center; gap: 8px; padding: 6px 22px 6px 30px; pointer-events: none; color: #fff;
   font-family: system-ui, sans-serif; background: linear-gradient(90deg, rgba(40, 2, 8, 0), rgba(40, 2, 8, .92) 22%, rgba(122, 13, 32, .92)); border-bottom: 1px solid #ff6a74;
   animation: gz-dia-in 4.2s ease-out forwards; }
 .gz-dia-card small { display: block; font-size: 11px; letter-spacing: .2em; color: #ffb9bd; }
