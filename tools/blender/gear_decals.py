@@ -163,6 +163,8 @@ def dial_kodama(im, d):
     txt(d, (200, 150), '漏水音', font('jp', 30), c); d.line([X(math.radians(12), 22), X(math.radians(12), 184)], fill=r_, width=5 * K); d.ellipse([186 * K, 222 * K, 214 * K, 250 * K], fill=c)
 @reg(420, 110)
 def tape_kodama(im, d): txt(d, (210, 40), '堤体監視  木霊', font('jp', 46), (214, 206, 176, 255)); txt(d, (210, 92), 'LEAK LISTENER  No. 4', font('din', 36), (214, 206, 176, 255))
+@reg(420, 110)
+def tape_gento(im, d): txt(d, (210, 40), '霧ヶ崎座  幻灯', font('jp', 46), (226, 204, 150, 255)); txt(d, (210, 92), 'PROJECTION ROOM  REEL 12', font('din', 34), (226, 204, 150, 255))
 @reg(420, 120)
 def tape_rashin(im, d): txt(d, (210, 40), '磁気遮蔽', font('jp', 50), (232, 224, 204, 255)); txt(d, (210, 94), 'MU-METAL CASE  No. 08', font('din', 36), (232, 224, 204, 255))
 @reg(300, 200)

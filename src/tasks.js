@@ -63,7 +63,7 @@ const AREA = {
 };
 const inArea = (game, a, pos) => (!a.map || (game.world?.mapId || 'outskirts') === a.map) && Math.hypot(pos.x - a.x, pos.z - a.z) <= a.r && (a.y0 == null || (pos.y >= a.y0 && pos.y <= a.y1));   // y0/y1: optional height band (multi-level maps)
 
-const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」', b_yamanari: '発破師「山鳴」', b_gesshoku: '船外重装兵「月蝕」', b_hakuen: '推進薬技師「白炎」', b_suzuran: '調合師「鈴蘭」', b_mogura: '保線班長「土竜」', b_fuka: '潜水夫「鱶」', b_sekimori: '水門番「堰守」', b_orihime: '整備主任「織女」', b_tobi: '回収班長「鳶」', b_nowaki: '気象班長「野分」', b_reiji: '発射管制長「零時」', b_kumabachi: '蜂飼い「熊蜂」', b_kodama: '漏水監視員「木霊」', b_shiranui: '火消し頭「不知火」', b_tenbin: '重力技師「天秤」', b_rashin: '磁場技師「羅針」', b_yako: '灯台守「夜光」', b_raicho: '送電技師「雷鳥」' };
+const KIND_LABEL = { drifter: '流民', mercenary: '傭兵', boss: '隊長「鉄壁」', guard: '護衛', b_kuroshio: '密輸船長「黒潮」', b_yamanari: '発破師「山鳴」', b_gesshoku: '船外重装兵「月蝕」', b_hakuen: '推進薬技師「白炎」', b_suzuran: '調合師「鈴蘭」', b_mogura: '保線班長「土竜」', b_fuka: '潜水夫「鱶」', b_sekimori: '水門番「堰守」', b_orihime: '整備主任「織女」', b_tobi: '回収班長「鳶」', b_nowaki: '気象班長「野分」', b_reiji: '発射管制長「零時」', b_kumabachi: '蜂飼い「熊蜂」', b_kodama: '漏水監視員「木霊」', b_shiranui: '火消し頭「不知火」', b_gento: '映写技師「幻灯」', b_tenbin: '重力技師「天秤」', b_rashin: '磁場技師「羅針」', b_yako: '灯台守「夜光」', b_raicho: '送電技師「雷鳥」' };
 const FACTION_LABEL = { scav: '流民勢力', pmc: '傭兵' };
 const CLS_LABEL = { pistol: '拳銃', smg: '短機関銃', rifle: 'ライフル', shotgun: '散弾銃', dmr: '狙撃銃', melee: '近接武器' };
 

@@ -261,6 +261,12 @@ export const LOOK = {
     const out = [{ ...p('b_overall', { 1: '#3f4e35', 2: '#3f4e35', 3: '#37452f', 4: '#17181a', 5: glove('#26301f') }), weave: 2 }, p('h_balaclava', '#14150f'), p('gasmask', { 0: '#3a3d36' }), p('hood', '#43523a'), p('belt_overall', { 1: '#1d1a15', 2: '#1d1a15', 3: '#a88442' })]; gloved(out, '#26281f');
     return body({ bind: 'overall', list: out }, r, { build: [1.08, { wide: 1.10, chest: [1.08, 1.08], belly: [1.06, 1.12], hips: [1.08, 1.08], arm: 1.12, leg: 1.10, neck: 1.06 }], stand: { ready: 1 }, dirt: [0.5, 0.65], more: { kneel: 0 } });
   },
+  /** 「幻灯」: an old brown suit with long tails, black gloves, nothing to be seen of the head (hat, film gate for a face, projector: boss-gento.js); his ushers in the wine red of the old cinema with pale bands. */
+  projectionist(b, boss, r) {
+    if (!boss) { const o = soldier(b, r, { top: '#5c2128', pants: '#27262c', gloves: '#b8b09a', armour: '#3a2c2c', helmet: '#4a1c22', rig: '#3a3030', bag: '#4a3a34', band: '#cbbd94', both: true, boots: '#19181a', noHat: true, high: 0.4, body: { build: { mid: 2, tall: 2, small: 1 }, dirt: [0.3, 0.5] } }); if (!o.has) o.list.push(p('hat_guard', '#4a1c22')); o.list.push(p('facecloth', '#26242a')); return o; }
+    const out = [p('b_blazer', { 1: '#4a3524', 2: '#4a3524', 3: '#352a22', 4: '#14120f', 5: glove('#1d1b1a'), 6: '#8a8068' }), p('h_balaclava', '#141210'), p('tail_c', '#463222')]; gloved(out, '#1d1b1a');
+    return body({ bind: 'blazer', list: out }, r, { build: [1.06, { wide: 1.02, chest: [1.02, 1.02], belly: [0.98, 1.0], hips: [0.98, 0.98], arm: 0.98, leg: 0.96, neck: 1.0 }], stand: { ready: 1 }, dirt: [0.3, 0.42], more: { lean: 0.02, kneel: 0 } });
+  },
   /** 「野分」: a pale blue storm coat, hood up, orange scarf, snow goggles (mast, cups and balloons: boss-nowaki.js); his observers in the same blue, darker. */
   weather(b, boss, r) {
     if (!boss) { const o = soldier(b, r, { top: '#4c6a7a', pants: '#39434a', gloves: '#2c2f31', armour: '#3a444a', helmet: '#b9b8ae', rig: '#353e43', bag: '#4a555a', band: '#c2552a', both: true, boots: '#1d1e1f', noHat: true, high: 1, body: { build: { mid: 2, tall: 2, small: 1 }, dirt: [0.35, 0.6] } }); if (!o.has) o.list.push(p('hood', '#4c6a7a')); o.list.push(p('facecloth', '#2e383e')); return o; }

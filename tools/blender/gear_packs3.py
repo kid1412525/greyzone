@@ -1,7 +1,7 @@
 # Backpacks, third group: the packs of the bosses (all red tier). Blender -b --factory-startup --python tools/blender/gear_packs3.py -- bp_yako [look] [S=2048]
 # Own designs (no outside drawings). Each has a shape of its own that can be told by its outline, and one large face in red; the second colour is the metal of its trade:
 #   鶚 three rifle tubes under a red shield · 朧 a faceted black hood with a red moon · 山鳴 three powder kegs on a carrying frame · 雷鳥 insulators beside a cream shell
-#   夜光 a lighthouse lantern · 羅針 an eight-sided compass case · 天秤 two balls hung on a beam · 不知火 a knotted cloth of sashiko · 熊蜂 seven cells of a comb · 野分 a louvred weather hut · 鳶 an open parachute · 木霊 two listening horns
+#   夜光 a lighthouse lantern · 羅針 an eight-sided compass case · 天秤 two balls hung on a beam · 不知火 a knotted cloth of sashiko · 熊蜂 seven cells of a comb · 野分 a louvred weather hut · 鳶 an open parachute · 木霊 two listening horns · 幻灯 a reel of film on a red case
 # Frame as in gear_packs2.py: outside towards +z, x right, y up from the hips (shoulders at 0.52), the wearer's back is the plane z = 0.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gear_packs2 import *
@@ -478,6 +478,42 @@ def bp_kodama():
     for k in range(3): r = 0.0560 - 0.0015 * k; G.tube([(-0.1680 - 0.0110 * k, 0.190 + r * math.cos(TAU * i / 48), 0.080 + r * math.sin(TAU * i / 48)) for i in range(48)], 0.0068, rub, seg=12, closed=True)
     for a in (0.6, 2.7, 4.8): c, e = math.cos(a), math.sin(a); p = lambda dx, dr: (-0.1600 - dx, 0.190 + (0.055 + dr) * c, 0.080 + (0.055 + dr) * e); G.strip([p(0.0, -0.011), p(0.016, -0.013), p(0.038, -0.006), p(0.038, 0.006), p(0.016, 0.013), p(0.0, 0.011)], 0.014, M.lea, nrm=lambda t, c=c, e=e: (-math.sin(PI * t) - 0.05, -math.cos(PI * t) * c, -math.cos(PI * t) * e), th=0.0024, ds=0.006)
     P.handle(0.470, x=0.040, z=0.030); P.back(0.136, -0.020, 0.404); P.harness((0.140, 0.044, 0.004), cover=M.lea, width=0.060, thick=0.021); P.hips(0.146, pouch=False)
+    return G
+
+
+# ------------------------------------------------------------------ 映写機箱の背嚢「幻灯」: the travelling case of a projector, red leather on wood with brass corners; a full reel turns in front, a smaller one beside it above, the lens looks out over the right shoulder
+def bp_gento():
+    C = (0.060, 0.036, 0.022); M = sewn('g', C, web=(0.040, 0.028, 0.018), pale=2.0, crease=0.0024, scuff=0.22); dcl = [dict(img=dec('tape_gento'), at=(0, 0.0200, 0.196), n=D, w=0.170, h=0.0445, rough=0.5, worn=0.12, depth=0.03)]
+    rd = hard('rdg', (0.235, 0.0125, 0.0110), rough=0.46, metal=0.0, wear=0.8, wearc=(0.120, 0.060, 0.034), wearm=0.0, wearr=0.6, edge=0.0030, patina=((0.130, 0.0080, 0.0075), 0.6), scratch=0.6, grain=0.0005, grainsc=420, noisec=0.22, dirt=0.28, decals=dcl); wd = wood('wdg', (0.150, 0.075, 0.032))
+    br = gold('brg', rough=0.28); st = steel('stg', (0.300, 0.305, 0.295), rough=0.32); dk = shade('dkg', (0.014, 0.014, 0.013)); ir = hard('irg', (0.046, 0.058, 0.048), rough=0.45, metal=0.2, wear=0.9, wearc=(0.34, 0.34, 0.31), wearm=0.9, wearr=0.3, edge=0.0026, scratch=0.6, noisec=0.2, dirt=0.25); fm = hard('fmg', (0.034, 0.018, 0.010), rough=0.24, wear=0.3, wearc=(0.12, 0.07, 0.03), wearm=0.0, scratch=0.4, noisec=0.12, dirt=0.15); gl = shade('glg', (0.66, 0.46, 0.18), rough=0.12, wearc=(0.7, 0.5, 0.2)); rub = rubber()
+    P = Pk('bp_gento', 94, M, br, cordm('cog', (0.52, 0.42, 0.22)), gain=0.95); G, put = P.G, P.put; rr = lambda w, y0, y1, r: soften([(-w, y0), (w, y0), (w, y1), (-w, y1)], r)
+    # the case: wood, a brass joint, the leather lid
+    for z0, z1, d, m in ((0.012, 0.104, 0.0030, wd), (0.100, 0.112, -0.0030, br), (0.108, 0.190, 0.0, rd)): G.board(rr(0.164 - d, -0.036 + d, 0.420 - d, 0.026), z1 - z0, m, bev=0.0075 if m is rd else 0.0025, seg=3, z=z0, step=0, dens=1.0)
+    for s in (1, -1):                                              # brass corners, catches, feet
+        for y, u in ((0.420, -1), (-0.036, 1)):
+            for zz in (0.1870,): G.board(soften([(s * 0.1655, y - u * 0.0015), (s * 0.1655, y + u * 0.052), (s * 0.1500, y + u * 0.056), (s * 0.1120, y + u * 0.018), (s * 0.1080, y - u * 0.0015)][::-1 if s * u < 0 else 1], 0.004), 0.0062, br, bev=0.0016, seg=2, step=0, z=zz, dens=1.3)
+            put('rvg', lambda: rivet(G, st, 0.0042, 0.0026), at(s * 0.150, y + u * 0.016, 0.1932)); put('rvg', lambda: rivet(G, st, 0.0042, 0.0026), at(s * 0.1545, y + u * 0.042, 0.1932)); put('rvg', lambda: rivet(G, st, 0.0042, 0.0026), at(s * 0.1240, y + u * 0.0105, 0.1932))
+        for y in (0.320, 0.070): put('clg', lambda: [G.board(soften(both([(0, -0.032), (0.012, -0.032), (0.015, -0.016), (0.011, 0.016), (0.015, 0.030), (0, 0.034)]), 0.003), 0.0064, br, bev=0.0020, step=0, z=0.001), G.cyl((-0.015, 0.016, 0.0072), (0.015, 0.016, 0.0072), 0.0050, st, seg=14, bev=0.001)], frame((s * 0.1665, y, 0.106), (s, 0, 0), up=BK))
+        [G.cbox(s * 0.105, -0.046, z, 0.046, 0.022, 0.034, rub, bev=0.006) for z in (0.050, 0.140)]
+    # a reel: two thin plates with five windows, the film between them
+    def reel(c, R, full_, turn):
+        q = []; ro, ri, w = R * 0.86, R * 0.36, 0.43
+        for z in (0.0040, 0.0330):
+            q += [G.tube([(R * 0.975 * math.cos(TAU * i / 72), R * 0.975 * math.sin(TAU * i / 72), z) for i in range(72)], 0.0042, st, seg=10, closed=True), G.lathe([(0, 0.0014), (ri, 0.0014), (ri, -0.0014), (0, -0.0014)], (0, 0, z), 'z', st, seg=48, cap=False, sharp=40), G.lathe([(ro, 0.0014), (R * 0.985, 0.0014), (R * 0.985, -0.0014), (ro, -0.0014), (ro, 0.0014)], (0, 0, z), 'z', st, seg=72, cap=False, sharp=40)]
+            for k in range(5): a = turn + TAU * k / 5; hw = 0.20; q.append(G.board([(r * math.cos(a + e), r * math.sin(a + e)) for r, e in ((ri * 0.96, -hw * 1.9), (ro * 0.70, -hw * 0.72), (ro * 1.02, -hw * 1.25), (ro * 1.03, 0), (ro * 1.02, hw * 1.25), (ro * 0.70, hw * 0.72), (ri * 0.96, hw * 1.9))], 0.0028, st, bev=0.0007, seg=1, step=0, z=z - 0.0014, dens=1.2))
+        q.append(G.lathe([(0, 0.0065), (R * full_, 0.0065), (R * full_ + 0.001, 0.018), (R * full_, 0.0300), (0, 0.0300)][::-1], (0, 0, 0), 'z', fm, seg=72, cap=False, sharp=40)); [q.append(G.lathe([(R * full_ * t - 0.0009, 0.0302), (R * full_ * t, 0.0308), (R * full_ * t + 0.0009, 0.0302)][::-1], (0, 0, 0), 'z', fm, seg=64, cap=False)) for t in (0.62, 0.74, 0.85, 0.95)]
+        q += [G.lathe([(R * 0.19, 0.030), (R * 0.20, 0.0385), (R * 0.16, 0.0440), (R * 0.09, 0.0450), (R * 0.085, 0.0520), (0, 0.0535)], (0, 0, 0), 'z', br, seg=36, cap=False, sharp=40)]; [q.append(G.lathe([(0.0034, 0.034), (0.0034, 0.0372), (0, 0.0378)], (R * 0.275 * math.cos(turn + TAU * k / 5 + 0.63), R * 0.275 * math.sin(turn + TAU * k / 5 + 0.63), 0), 'z', br, seg=12, cap=False)) for k in range(5)]; return setdown(G, q, at(*c))
+    full(G, [(0.148 * math.cos(TAU * i / 60), 0.222 + 0.148 * math.sin(TAU * i / 60)) for i in range(60)], dk, th=0.0040, z=0.1885, trim=br, tw=0.0045, r=0.001, bev=0.0014, tin=0.0006, step=0, dens=1.0)
+    reel((0, 0.222, 0.1930), 0.1380, 0.80, 0.35)
+    # the small reel on its arm, film running down to the big one
+    G.tube([(-0.060, 0.408, 0.100), (-0.082, 0.450, 0.112), (-0.088, 0.500, 0.124)], 0.0080, ir, seg=14, bend=0.02); reel((-0.088, 0.502, 0.1240), 0.0860, 0.56, 1.0)
+    G.strip([(-0.1360, 0.470, 0.1420), (-0.1420, 0.400, 0.1900), (-0.1340, 0.330, 0.2110), (-0.1120, 0.262, 0.2112)], 0.0150, fm, nrm=(-0.8, 0.1, 0.6), th=0.0012, ds=0.006)
+    # the lamp: a finned drum with a lens in front
+    x, y, z = 0.084, 0.492, 0.072; G.cbox(x, 0.428, z, 0.062, 0.026, 0.062, ir, bev=0.004)
+    G.lathe([(0, -0.052), (0.036, -0.052), (0.040, -0.046), (0.040, 0.050), (0.036, 0.056), (0.030, 0.056)], (x, y, z), 'y', ir, seg=40, cap=False, sharp=40); [G.lathe([(0.039, dy - 0.0022), (0.0475, dy - 0.0018), (0.0475, dy + 0.0018), (0.039, dy + 0.0022)], (x, y, z), 'y', dk, seg=40, cap=False, sharp=40) for dy in (-0.036, -0.022, -0.008, 0.006, 0.020, 0.034)]
+    G.lathe([(0.030, 0.054), (0.030, 0.066), (0.024, 0.070), (0.024, 0.084), (0.034, 0.086), (0.034, 0.091), (0.014, 0.100), (0, 0.101)], (x, y, z), 'y', dk, seg=32, cap=False, sharp=40)
+    setdown(G, [G.lathe([(0.0250, 0.030), (0.0250, 0.066), (0.0285, 0.068), (0.0285, 0.092), (0.0240, 0.094)], (0, 0, 0), 'z', dk, seg=40, cap=False, sharp=40), G.lathe([(0.0290, 0.074), (0.0305, 0.078), (0.0290, 0.082)], (0, 0, 0), 'z', br, seg=40, cap=False), G.lathe([(0.0250, 0.088), (0.0170, 0.0935), (0, 0.0965)], (0, 0, 0), 'z', gl, seg=36, cap=False)], at(x, y + 0.004, z))
+    P.back(0.140, -0.022, 0.410); P.harness((0.146, 0.044, 0.004), cover=M.lea, width=0.060, thick=0.021); P.hips(0.150, pouch=False)
     return G
 
 

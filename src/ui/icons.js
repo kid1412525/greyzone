@@ -977,6 +977,13 @@ const LOOT = {
     <path d="M29.2 18.2 Q30.6 12.2 32 8 L43.6 18.4 Q38.4 20 32.4 21.4z" fill="#8e5d2a"/><path d="M30.6 17.8 Q31.8 12.6 32.8 9.6 L36 12.4 Q33.4 15.6 31.8 19z" fill="#c08a4c"/>
     <ellipse cx="38.2" cy="12.6" rx="10.2" ry="5.2" transform="rotate(42 38.2 12.6)" fill="#b98144"/><ellipse cx="38.9" cy="11.8" rx="8" ry="3.7" transform="rotate(42 38.9 11.8)" fill="#7a4c20"/><ellipse cx="38.4" cy="12.2" rx="3" ry="1.5" transform="rotate(42 38.4 12.2)" fill="#2a180a"/>
     <g fill="none" stroke="#8fa08c" stroke-width="1.4" stroke-linecap="round" opacity=".8"><path d="M11.5 48 a8 8 0 0 0 -2 -6.5"/><path d="M16 48.4 a13 13 0 0 0 -3.4 -10.4"/></g>`),
+  // 「幻灯」の遺品 (霧ヶ崎旧市街 boss, src/boss-gento.js): a reel of film in its round brass tin, the first metre pulled out
+  l_gento: () => svg(50, 50, `
+    <ellipse cx="25" cy="28.5" rx="20.5" ry="17.5" fill="#4a3516"/><ellipse cx="25" cy="26" rx="20.5" ry="17.5" fill="#8d6c2c"/><ellipse cx="25" cy="26" rx="18.8" ry="15.9" fill="#c39a4a"/><ellipse cx="25" cy="26.4" rx="17.4" ry="14.6" fill="#2a1e14"/>
+    <ellipse cx="25" cy="26" rx="16" ry="13.3" fill="#a9ada6"/><ellipse cx="25" cy="26" rx="16" ry="13.3" fill="none" stroke="#dde0da" stroke-width="1"/>
+    <g fill="#3a2415"><path d="M25 14.6 Q30.4 14.6 33 17.2 L28.4 21.6 Q26.9 20.5 25 20.5 Q23.1 20.5 21.6 21.6 L17 17.2 Q19.6 14.6 25 14.6z"/><path d="M36 20.4 Q38.7 24.4 37.5 29 L30.6 27.8 Q31 25.4 29.9 23.7z"/><path d="M34.6 33.4 Q31.6 36.6 27 37.2 L26.2 31.3 Q28.4 31 29.6 29.9z"/><path d="M23 37.2 Q18.4 36.6 15.4 33.4 L20.4 29.9 Q21.6 31 23.8 31.3z"/><path d="M12.5 29 Q11.3 24.4 14 20.4 L20.1 23.7 Q19 25.4 19.4 27.8z"/></g>
+    <ellipse cx="25" cy="26" rx="3.6" ry="3" fill="#c39a4a"/><ellipse cx="25" cy="26" rx="1.4" ry="1.2" fill="#22180f"/>
+    <path d="M38 33 Q44 36 42 41 Q39 46.5 30 44.5 Q22 43 15 46.5" fill="none" stroke="#1d130c" stroke-width="6.4" stroke-linecap="butt"/><path d="M38 33 Q44 36 42 41 Q39 46.5 30 44.5 Q22 43 15 46.5" fill="none" stroke="#c98f3c" stroke-width="2.9" stroke-dasharray="3.4 1"/><path d="M38 33 Q44 36 42 41 Q39 46.5 30 44.5 Q22 43 15 46.5" fill="none" stroke="#f0dcae" stroke-width="5.4" stroke-dasharray="0.8 1.4" opacity=".28"/>`),
   // 「黒潮」の真鍮六分儀 (灰浦港 boss, src/boss-roster.js)
   l_kuroshio: () => svg(50, 50, `
     <path d="M10 38 A 22 22 0 0 1 40 38" fill="none" stroke="#b08a3a" stroke-width="4"/>
