@@ -5,7 +5,7 @@ import { zoomSource, liveZoom, SCOPE_K } from './optics.js';   // variable-magni
 import { weaponBase, weaponId, spreadToStab, gradeOf } from './weapon-stats.js';   // 5 player-facing stats + ballistics
 import { partRecoil, CUSTOM, PART_FLOOR } from './recoil-data.js';
 import { rarityOf } from './rarity.js';
-import { isMasterLive, masterStateOf, setFor } from './master-custom.js';   // MASTER CUSTOM（公開まで効果なし）
+import { isMasterLive, masterStateOf, setFor, applyStep } from './master-custom.js';   // MASTER CUSTOM
 
 export const MOD_SLOTS = ['sight', 'muzzle', 'barrel', 'grip', 'pgrip', 'mag', 'stock', 'tactical'];
 export const MOD_SLOT_LABEL = { sight: 'サイト', muzzle: 'マズル', barrel: 'バレル', grip: 'フォアグリップ', pgrip: 'グリップ', mag: 'マガジン', stock: 'ストック', tactical: 'タクティカル' };
@@ -41,10 +41,11 @@ export const masterState = (w) => masterStateOf(w, modFits);
 export function signatureSet(w) {
   const id = weaponId(typeof w === 'string' ? w : w?.id), S = setFor(id, SIGNATURE_SETS[id]);
   if (!S) return null;
-  const n = Object.values(modsOf(typeof w === 'string' ? null : w)).filter((it) => it && isSignature(def(it))).length;
+  const own = Object.values(modsOf(typeof w === 'string' ? null : w)).filter((it) => it && isSignature(def(it)));
+  const n = own.length, old = own.filter((it) => !def(it).added).length;
   const max = Object.values(ITEMS).filter((m) => m.type === 'mod' && isSignature(m) && m.only.includes(id)).length;
   const done = isMasterLive() && masterState(w).done;
-  return { name: S.name, n, max, steps: S.steps.map((s) => ({ ...s, on: n >= s.n || !!(s.orMaster && done) })) };
+  return { name: S.name, n, max, steps: S.steps.map((s) => { const a = applyStep(s, n, old, done); return { ...(a || s), on: !!a }; }) };
 }
 /** Wording of the special fields of a part or a set step: [text, …]. bolt = the gun is a bolt action. */
 export function specialText(m, bolt = false) {
@@ -93,15 +94,16 @@ export function wstats(w) {
     recoilV: d.recoil, recoilH: d.recoil, holdAdd: 0, bipod: false, spread0: d.spread, reloadMul: 1, pierce: Q?.pierce || 0, autoZero: false, sig: null };   // コントロール = 縦反動 (V) + 横反動 (H)
   const rc = [1, 1], rcSig = [1, 1];   // 反動の倍率: 通常の部品 / 専用パーツ [縦, 横]
   let rpmMul = 1, X = null;   // X: share of the signature parts (weapon-stats.js sigOf)
-  const sig = (m) => (isSignature(m) ? (X ||= { n: 0, recoilV: 1, recoilH: 1, hip: 1, dmg: 1, range: 1, vel: 1, ergo: 0, stability: 0, balance: 0 }) : null);
+  const sig = (m) => (isSignature(m) ? (X ||= { n: 0, old: 0, recoilV: 1, recoilH: 1, hip: 1, dmg: 1, range: 1, vel: 1, ergo: 0, stability: 0, balance: 0 }) : null);
   for (const slot of MOD_SLOTS) {
     const it = mods[slot];
     if (!it) continue;
     const m = def(it);
     if (!m) continue;
+    if (m.mcPart && !isMasterLive()) { if (m.magAdd) s.mag += m.magAdd; continue; }   // 伏せている間は性能なし。弾倉の数だけは残す（入っている弾を減らさない）
     const G = sig(m);
     if (G) {   // counted apart, added on top of the capped values below
-      G.n++;
+      G.n++; if (!m.added) G.old++;
       G.recoilV *= partRecoil(it.id, m)[0]; G.recoilH *= partRecoil(it.id, m)[1]; G.hip *= m.hip || 1; G.range *= m.rangeMul || 1; G.vel *= m.velMul || 1;
       G.dmg *= m.dmgMul || 1; G.ergo += m.ergo || 0; G.stability += (m.stability || 0) + spreadToStab(m.spread); G.balance += m.balance || 0;
     }
@@ -137,7 +139,9 @@ export function wstats(w) {
   s.recoilV = d.recoil * part(rc[0], 0); s.recoilH = d.recoil * part(rc[1], 1);
   if (X) {
     const set = setFor(s._wid, SIGNATURE_SETS[s._wid]), done = isMasterLive() && masterState(w).done;
-    for (const b of set?.steps || []) if (X.n >= b.n || (b.orMaster && done)) {
+    for (const step of set?.steps || []) {
+      const b = applyStep(step, X.n, X.old, done);
+      if (!b) continue;
       if (b.dmgMul) { s.dmgMul *= b.dmgMul; X.dmg *= b.dmgMul; }
       rpmMul *= b.rpmMul || 1; s.reloadMul *= b.reloadMul || 1; s.pierce += b.pierce || 0;
     }

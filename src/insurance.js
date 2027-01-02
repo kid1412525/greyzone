@@ -16,7 +16,7 @@ import { spend } from './econ-funds.js';
 import { def } from './items.js';
 import { SLOTS, itemValue, serializeItem, deserializeItem } from './inventory.js';
 import { baseLevel, mailPush, medbayAfterRaid, syncBase } from './base.js';
-import { isMasterGun, masterBasis, MASTER_FEE, MASTER_DELAY } from './master-loot.js';   // MASTER CUSTOM の完成品は別の条件（公開後だけ）
+import { isMasterGun, masterBasis, MASTER_FEE, MASTER_CHANCE, MASTER_DELAY } from './master-loot.js';   // MASTER CUSTOM の完成品は別の条件（公開後だけ）
 
 // Policies are only honoured within the browser session that bought them:
 // a page reload mid-raid restores the pre-raid save (gear intact), so a stale
@@ -58,8 +58,8 @@ export function insuredValue(it) {
   return s ? itemValue(s) : 0;
 }
 export function insFee(p, it) { return Math.max(100, Math.round(insuredValue(it) * insTermsFor(p, it).fee / 10) * 10); }
-/** その品の条件。MASTER CUSTOM: 保険料20%・返還は通常と同じ率（40〜50%）・2出撃後 */
-export function insTermsFor(p, it) { const T = insTerms(p); return isMasterGun(it) ? { ...T, fee: MASTER_FEE, delay: MASTER_DELAY, master: true } : T; }
+/** その品の条件。MASTER CUSTOM: 保険料20%・返還65%・2出撃後 */
+export function insTermsFor(p, it) { const T = insTerms(p); return isMasterGun(it) ? { ...T, fee: MASTER_FEE, chance: MASTER_CHANCE, delay: MASTER_DELAY, master: true } : T; }
 
 /** Insurable equipped slots for the deploy dialog. */
 export function insurableSlots(p) {
@@ -114,7 +114,7 @@ export function settleInsurance(p, carried, status) {
     const it = deserializeItem(e.snap);
     if (!it) continue;
     const delay = e.master ? MASTER_DELAY : terms.delay;
-    if (Math.random() < terms.chance) {
+    if (Math.random() < (e.master ? MASTER_CHANCE : terms.chance)) {
       if (delay <= 0) { mailPush(p, it, 'ins'); out.returned.push(it.id); out.late.push(it); }
       else { s.claims.push({ item: serializeItem(it), left: delay, slot: e.slot }); out.queued.push(it.id); }
     } else out.lost.push(it.id);

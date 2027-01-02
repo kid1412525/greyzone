@@ -565,7 +565,7 @@ export class Gunsmith {
     }
     // parts that would fit but are not owned — informative
     const canBuy = inv.mode === 'stash', money = inv.profile?.money || 0;
-    const missing = Object.entries(ITEMS).filter(([id, d]) => d.type === 'mod' && d.slot === slot && modFits(w, d) && !seen.has(id));
+    const missing = Object.entries(ITEMS).filter(([id, d]) => d.type === 'mod' && d.slot === slot && !d.retired && modFits(w, d) && !seen.has(id));
     const wv = this.view();   // chips show the exact 5-stat change on this build
     const p = document.createElement('div');
     p.className = 'gz-gs-pick';
