@@ -3,7 +3,7 @@
 // shelter rendered behind the hideout UI. Facilities appear and
 // grow with their base.js level, the weapon rack shows the
 // equipped guns (with skins / attachments), a trophy wall shows
-// unlocked melee weapons, boss trophies and achievement plaques.
+// unlocked melee weapons, every boss's relic (src/boss-exhibit.js) and achievement plaques.
 // The camera drifts slowly and eases to a spot per hideout tab.
 // A doorway in the east wall leads to the コレクションルーム (src/collection3d.js):
 // roomCollection(true) flies the camera through the door into the hall ("collection mode").
@@ -21,7 +21,6 @@ import { buildWeaponModel } from './weapons.js';
 import { weaponModelsGen } from './weapon-models.js';   // rebuild the rack once baked GLB guns land
 import { meleeItem } from './inventory.js';
 import { ACHIEVEMENTS, TIER, achUnlocked, currentTitle } from './achievements.js';
-import { BOSSES } from './bosses.js';
 import { applyRoomSurfaces } from './surfaces.js';   // PBR concrete / floor (medium/high quality)
 import { playerLevel } from './progress.js';
 import { CollectionHall, HALL } from './collection3d.js';   // コレクションルーム (gallery hall behind the east wall)
@@ -32,6 +31,7 @@ import { TRADERS } from './traders.js';
 import { openTrader } from './ui/traders-ui.js';   // trader characters open the 商人 tab with themselves selected
 import { addDiamondExhibit, diamondSignature } from './diamond-exhibit.js';
 import { addMasterExhibit, masterSignature } from './master-exhibit.js';
+import { addBossExhibit } from './boss-exhibit.js';
 import { RoomNPCs } from './hideout-npcs.js';       // the five traders standing at their stations
 import { RoomDecor } from './hideout-decor3d.js';   // 模様替え: decor bought in the 拠点 tab
 import { DECOR_SLOTS, DECOR_BY_ID } from './hideout-decor.js';
@@ -510,7 +510,7 @@ class Room {
     let lvl = 1; try { lvl = playerLevel(p); } catch (e) { /* */ }
     return [JSON.stringify(b.lv), b.build?.id || '', Math.round(Math.log2(1 + p.stash.value() / 5000) * 2), Math.round(Math.log2(1 + p.money / 4000) * 2),
       (p.melee?.owned || []).join(','), JSON.stringify(p.melee?.skins || {}), p.melee?.sel, w(p.equip?.primary), w(p.equip?.secondary),
-      ach, title, lvl, JSON.stringify(s.bossKillsBy || {}), s.raids || 0, s.kills || 0, s.survived || 0, weaponModelsGen(), diamondSignature(p), masterSignature(p)].join('|');
+      ach, title, lvl, JSON.stringify(s.bossKillsBy || {}), s.raids || 0, s.kills || 0, s.survived || 0, Object.values(p.coll?.boss || {}).reduce((n, r) => n + Object.values(r).reduce((m, e) => m + (e?.n | 0), 0), 0), weaponModelsGen(), diamondSignature(p), masterSignature(p)].join('|');
   }
 
   clearDyn() {
@@ -921,7 +921,7 @@ class Room {
     K.pop();
   }
 
-  // trophy wall — honor board (achievement plaques), owned melee weapons, boss cases, title banner
+  // trophy wall — honor board (achievement plaques), owned melee weapons, boss shelf, title banner
   buildTrophies(K, p) {
     const M = this.M;
     this.at(K, 'trophy');
@@ -935,7 +935,7 @@ class Room {
     K.box(M.steelD, 2.6, 1.15, 0.05, -1.9, 1.15, 0.03);
     K.box(M.velvet, 2.5, 1.05, 0.02, -1.9, 1.15, 0.06);
     const owned = (p.melee?.owned || []).filter((id) => ITEMS[id]?.type === 'melee');
-    const regular = owned.filter((id) => !ITEMS[id].bossOnly), boss = owned.filter((id) => ITEMS[id].bossOnly);
+    const regular = owned.filter((id) => !ITEMS[id].bossOnly);   // boss trophies are on the boss shelf
     const wall = this.local('trophy', 0, 0, 0);
     regular.slice(0, 12).forEach((id, i) => {
       const col = i % 4, row = (i / 4) | 0;
@@ -943,43 +943,8 @@ class Room {
       this.showWeapon(wall, { id, skin: p.melee?.skins?.[id] || undefined }, x, y, 0.1, 0.5, 2.6);
       K.box(M.brass, 0.16, 0.03, 0.005, x, y - 0.14, 0.072);
     });
-    // boss cases
-    const bosses = Object.values(BOSSES || {});
-    const kills = p.stats?.bossKillsBy || {};
-    const n = Math.max(1, Math.min(5, bosses.length));
-    const span = 3.3, x0 = 0.45, step = span / n;
-    const plates = this.bossTexture(bosses.slice(0, n), kills);
-    const pm = new THREE.MeshStandardMaterial({ map: plates, roughness: 0.6, emissive: 0xffffff, emissiveMap: plates, emissiveIntensity: 0.35 });
-    this.dynMats.push(pm); this.dynTexs.push(plates);
-    K.box(M.black, span, 0.9, 0.62, x0 + span / 2 - step / 2, 0.45, 0.34);
-    K.plane(pm, span - 0.06, 0.2, x0 + span / 2 - step / 2, 0.7, 0.652);
-    const helmCols = [0x2b2e30, 0x4a5236, 0x4f3a2c, 0x3a3f4a, 0x3d2a2a];
-    bosses.slice(0, n).forEach((b, i) => {
-      const x = x0 + i * step;
-      const k = kills[b.id] || 0;
-      K.box(M.steelD, step - 0.1, 0.04, 0.5, x, 0.92, 0.34);
-      K.box(M.glass, step - 0.12, 0.62, 0.48, x, 1.25, 0.34);
-      if (k > 0) {
-        // trophy: battered helmet with visor on a stand
-        const hcol = new THREE.MeshStandardMaterial({ color: helmCols[i % helmCols.length], metalness: 0.55, roughness: 0.5 }); this.dynMats.push(hcol);
-        K.cyl(M.steel, 0.015, 0.16, x, 1.02, 0.34);
-        K.sphere(hcol, 0.15, x, 1.12, 0.34, 12, true);
-        K.box(hcol, 0.3, 0.05, 0.3, x, 1.13, 0.34);
-        K.box(M.black, 0.22, 0.07, 0.02, x, 1.18, 0.49, 0, 0.2);
-        K.box(M.red, 0.05, 0.02, 0.01, x - 0.08, 1.23, 0.47);
-        for (let s = 0; s < Math.min(k, 5); s++) K.box(M.gold, 0.04, 0.04, 0.01, x - 0.1 + s * 0.05, 0.98, 0.6);
-      } else {
-        K.box(M.steelD, 0.16, 0.02, 0.16, x, 0.95, 0.34);
-      }
-    });
-    // boss-only melee (e.g. the breaching sledge) mounted above the cases, lit
-    boss.slice(0, 2).forEach((id, i) => {
-      const bx = x0 + span / 2 - step / 2, by = 2.05 + i * 0.5;
-      this.showWeapon(wall, { id, skin: p.melee?.skins?.[id] || undefined }, bx, by, 0.12, 1.05, 2);
-      K.box(M.velvet, 1.3, 0.42, 0.02, bx, by, 0.03);
-      K.box(M.alu, 0.04, 0.04, 0.1, bx - 0.4, by - 0.1, 0.07); K.box(M.alu, 0.04, 0.04, 0.1, bx + 0.4, by - 0.1, 0.07);
-    });
-    K.box(M.strip, span, 0.03, 0.05, x0 + span / 2 - step / 2, 1.6, 0.5);
+    // 全ボスの討伐棚（マップごとの列）。討伐の記録・遺品・実物のボス近接 (src/boss-exhibit.js)
+    addBossExhibit(this, K, wall, p, FONT);
     K.pop();
     // title banner above the weapon rack
     const bt = this.bannerTexture(p);
@@ -1036,22 +1001,6 @@ class Room {
       c.fillText(t ? t.jp : '称号なし', w / 2, h / 2 - 22);
       c.fillStyle = '#e0b860'; c.font = '700 40px monospace';
       c.fillText(t ? t.en : 'NO TITLE', w / 2, h / 2 + 72);
-    });
-  }
-
-  bossTexture(list, kills) {
-    const n = Math.max(1, list.length);
-    return cvs(256 * n, 64, (c, w, h) => {
-      c.fillStyle = '#16140f'; c.fillRect(0, 0, w, h);
-      list.forEach((b, i) => {
-        const x = i * 256, k = kills[b.id] || 0;
-        c.strokeStyle = k ? '#d9a441' : '#3c3a32'; c.lineWidth = 3; c.strokeRect(x + 4, 4, 248, h - 8);
-        c.fillStyle = k ? '#ecd9a6' : '#6a675c'; c.font = `700 20px ${FONT}`; c.textBaseline = 'middle'; c.textAlign = 'center';
-        let name = b.title || b.id; while (c.measureText(name).width > 230 && name.length > 2) name = name.slice(0, -1);
-        c.fillText(name, x + 128, 22);
-        c.font = '700 15px monospace'; c.fillStyle = k ? '#f0bf5c' : '#55534a';
-        c.fillText(k ? `KILLED ×${k}` : '未撃破 — UNKNOWN', x + 128, 46);
-      });
     });
   }
 
