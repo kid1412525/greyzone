@@ -341,15 +341,15 @@ export class Gunsmith {
       return `<button class="gz-gs-sk${on ? ' on' : ''}${has ? '' : ' locked'}${!has && S && S.price > money ? ' poor' : ''}" data-skin="${id || ''}" title="${esc(S ? S.desc : '標準の仕上げ')}">
         ${sw}<span>${esc(S ? S.name : '工場出荷')}<em>${S ? S.en : 'FACTORY'}</em></span><b>${sub}</b></button>`;
     };
-    el.innerHTML = `<div class="gz-gs-sec">スキン<em>SKIN</em></div><div class="gz-gs-sk-grid">${[null, ...Object.keys(SKINS).filter((id) => !SKINS[id].master || (isMasterLive() && SKINS[id].master === weaponId(this.weapon)))].map(tile).join('')}</div>
-      <div class="gz-gs-sk-note">購入したスキンはすべての武器に無料で付け替えられる${canBuy ? '' : '（レイド中は購入不可）'}</div>`;
+    el.innerHTML = `<div class="gz-gs-sec">スキン<em>SKIN</em></div><div class="gz-gs-sk-grid">${[null, ...Object.keys(SKINS).filter((id) => SKINS[id].only ? SKINS[id].only === weaponId(this.weapon) : !SKINS[id].master || (isMasterLive() && SKINS[id].master === weaponId(this.weapon)))].map(tile).join('')}</div>
+      <div class="gz-gs-sk-note">購入したスキンはすべての武器に無料で付け替えられる（専用の装いはその銃だけ・拠点の「名品」で購入）${canBuy ? '' : '（レイド中は購入不可）'}</div>`;
   }
 
   pickSkin(id) {
     const p = this.inv.profile;
     if (!p) return;
     if (id) {
-      if (!SKINS[id]) return;
+      if (!SKINS[id] || (SKINS[id].only && SKINS[id].only !== weaponId(this.weapon))) return;
       if (SKINS[id].ach && !(p.skins || []).includes(id)) { toast(`「${SKINS[id].name}」は${SKINS[id].unlock || '報酬'}で解放される`, 'warn'); return; }
       if (!(p.skins || []).includes(id) && this.inv.mode !== 'stash') { toast('レイド中はスキンを購入できない', 'warn'); return; }
     }

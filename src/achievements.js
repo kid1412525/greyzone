@@ -90,6 +90,7 @@ const V = {
   weekly: (p, g) => g.s.weekly,
   meleeOwned: (p) => (p.melee?.owned || []).filter((id) => ITEMS[id]).length,
   skins: (p) => (p.skins || []).length,
+  cosme: (p) => (p.econ?.cosme?.own || []).length,   // 外観の購入 (src/cosme.js)
   achs: (p, g) => Object.keys(g.ach).filter((id) => ACH_BY[id] && id !== 'meta').length,
   // コレクション (src/collection.js) — all derived live, so new items / bosses / maps / categories are picked up
   collItems: (p) => cc(p).items.got,
@@ -222,6 +223,8 @@ const BASE = [
   // collection
   A('melcol', 'collect', 2, '刃物蒐集家', 'COLLECTOR', '近接武器を 4 種類所持する', 'meleeOwned', 4, { title: ['蒐集家', 'COLLECTOR'] }),
   A('skins', 'collect', 1, '着せ替え', 'FASHIONISTA', 'スキンを 3 種類所持する', 'skins', 3, { money: 15000 }),
+  A('cosme1', 'collect', 2, '身だしなみ', 'DRESSED UP', '武器の装い・撃破数カウンター・撃破演出・ネームプレートを合わせて 3 点そろえる', 'cosme', 3, { title: ['伊達者', 'DANDY'] }),
+  A('cosme2', 'collect', 3, '灰域の洒落者', 'TRENDSETTER', '武器の装い・撃破数カウンター・撃破演出・ネームプレートを合わせて 12 点そろえる', 'cosme', 12, { title: ['洒落者', 'TRENDSETTER'] }),
   A('meta', 'collect', 3, '灰域の覇者', 'LORD OF THE GREYZONE', 'ほかの実績を 30 件解除する', 'achs', 30, { title: ['灰域の覇者', 'LORD OF THE GREYZONE'], skin: 'a_aurora' }),
 ];
 

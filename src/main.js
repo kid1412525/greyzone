@@ -79,6 +79,8 @@ import { roomFrame } from './hideout3d.js';   // 3D hideout room behind the hide
 import { fovBase, applyAudioPrefs, bindKey, prefs } from './settings.js';
 import { afterRaid } from './insurance.js';
 import { masterKill } from './master-fx.js';
+import { cosmeKill, cosmeRaidStart } from './cosme.js';   // 外観: 撃破数カウンター・撃破演出・ネームプレート（依存なし）
+import { currentTitle } from './achievements.js';
 import { showAfterRaid } from './ui/base-ui.js';
 import { raidStart as tasksRaidStart, raidKill as tasksRaidKill, raidTick as tasksRaidTick, raidEnd as tasksRaidEnd } from './tasks.js';
 import { updateRaidTasks } from './ui/tasks-ui.js';
@@ -502,6 +504,7 @@ class Game {
     cancelAnimationFrame(this.inv._profitRaf); this.inv._profitShown = null; this.inv._profitTo = null;   // 今回の収支 counter starts fresh
     if (!this.storyRun) tasksRaidStart(this);   // tasks / XP / skills tracking
     if (!this.storyRun) metaRaidStart(this);   // season stats + weapon mastery
+    cosmeRaidStart(this, this.storyRun ? null : currentTitle(this.profile));   // ネームプレート
     { const on = rankedStart(this, !!this.rankedChoice && !this.scavRun && !this.ticketRun && !this.storyRun && !this.rangeMode); this.rankedChoice = false; this.hud.setRanked?.(on);   // ランクマッチ (src/ranked.js)
       if (on) setTimeout(() => this.state === 'raid' && this.hud.toast('ランクマッチ — 脱出・撃破・持ち帰りでポイントが増える', 'info'), 3400); }
     if (this.scavRun) scavRaidStart(this, sp);   // scav run: mid-raid clock, neutral drifters nearby
@@ -811,7 +814,7 @@ class Game {
       const dist = Math.hypot(bot.pos.x - this.player.pos.x, (bot.pos.y || 0) - (this.player.pos.y || 0), bot.pos.z - this.player.pos.z);
       this.hud.killFeed(`${bot.name} を倒した — ${PART_LABEL[part] || ''} · ${Math.round(dist)}m`);
       this.hud.killInfo?.(PART_LABEL[part] || '—', dist, part === 'head');   // 命中部位・距離 (hud.js)
-      masterKill(this, bot);   // MASTER CUSTOM の専用キルエフェクト
+      if (!cosmeKill(this, bot)) masterKill(this, bot);   // 選んだ撃破演出が無ければ MASTER CUSTOM の専用キルエフェクト
       (this.raidKills ||= []).push({ x: bot.pos.x, z: bot.pos.z, head: part === 'head' });   // route map on the result screen
     }
   }

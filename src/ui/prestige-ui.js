@@ -5,6 +5,7 @@ import { tintArms } from '../arm-rig.js';
 import { equipTitle, currentTitle } from '../achievements.js';
 import { uiConfirm, toast } from './inventory-ui.js';
 import { openPrestige3D } from './prestige-3d.js';
+import { mountCosme } from './cosme-ui.js';
 
 const yen = (v) => `₵ ${v.toLocaleString('ja-JP')}`;
 export function mountPrestige(host, hideout) {
@@ -27,7 +28,8 @@ export function mountPrestige(host, hideout) {
       <h4>限定塗装 <small>武器の改造画面で適用</small></h4>
       ${grid(LIMITED.map((x) => `${card(x, '')}${have.includes(x.id) ? '<button class="gz-btn" disabled>所持</button>' : buyBtn(x)}</article>`).join(''))}
       <h4>衣装 <small>手袋と袖の色（見た目だけ）</small></h4>${grid(looks(OUTFITS, 'outfit'))}
-      <h4>展示室の内装 <small>コレクションルームの敷物・腰壁・台座の布（次に読み込んだ時から）</small></h4>${grid(looks(HALL, 'hall'))}`;
+      <h4>展示室の内装 <small>コレクションルームの敷物・腰壁・台座の布（次に読み込んだ時から）</small></h4>${grid(looks(HALL, 'hall'))}<div data-cosme></div>`;
+    mountCosme(host.querySelector('[data-cosme]'), hideout);
   };
   host.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-title]'), b = e.target.closest('[data-buy]'), u = e.target.closest('[data-use]');

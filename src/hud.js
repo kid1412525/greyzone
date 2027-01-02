@@ -17,6 +17,7 @@ import { initHudNew, tickHudNew, lockText } from './ui/hud-new.js';   // 新し�
 import { uiNew, hudZoom } from './ui/theme.js';
 import { radialHTML, radialCenterHTML } from './hud-radial.js';   // 弾種 / 医薬品 radial menus
 import { PIN_COL } from './map.js';   // マップピン colours   // sound direction indicator
+import { showCounter } from './cosme.js';   // 依存なし（読み込み順を変えない）
 
 const GEAR_ICON = {
   helmet: '<svg viewBox="0 0 20 20"><path d="M2.4 12.2C2.2 6.600 5.600 2.800 10.200 2.800s7.600 3.600 7.600 8v1.900h-6.300l-1.300 2.300H7.700l-.9-2.300H2.400z"/><path d="M12.300 13.900h4.900l-.9 2.500h-4.800z" opacity=".6"/></svg>',
@@ -46,7 +47,8 @@ export class HUD {
         <div class="h-status"></div>
         <div class="h-stam"><i></i></div>
       </div>
-      <div class="h-weapon"><div class="h-wname"></div><div class="h-ammo"><b></b><span></span></div><div class="h-wmode"></div></div>
+      <div class="h-weapon"><div class="h-wname"></div><div class="h-ammo"><b></b><span></span></div><div class="h-wmode"></div><div class="h-kc"></div></div>
+      <div class="h-plate"></div>
       <div class="h-killfeed"></div>
       <div class="h-hint"></div>
     `;
@@ -138,6 +140,7 @@ export class HUD {
   }
 
   weaponChanged(it) {
+    showCounter(this.root, this.game.profile, it);   // 撃破数カウンター (src/cosme.js)
     if (!it) { this.el.wname.textContent = '素手'; this.el.ammo.textContent = ''; this.el.reserve.textContent = ''; this.el.wmode.textContent = ''; this._wmodeH = null; return; }
     const d = wstats(it);
     this.el.wname.textContent = (d.short || d.name) + (it.engrave ? `「${it.engrave}」` : '');
