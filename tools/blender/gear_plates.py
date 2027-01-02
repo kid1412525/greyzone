@@ -3,6 +3,7 @@
 # No magazine pouches stand off them: the rig is worn over them. x right, y up from the hips (shoulders at 0.52), z front.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gear_kit import *
+framed = plate                                                      # with its whole edge in gold
 plate = capped                                                       # metal on the corners of a plate only, its edges stay bare
 
 
@@ -57,7 +58,8 @@ an = lambda s_, t, o=0.0: -((arm(s_ + 0.002, t, o) - arm(s_ - 0.002, t, o)).cros
 afr = lambda s_, t, o: frame(arm(s_, t, o), an(s_, t), up=arm(s_, t - 0.01, 0) - arm(s_, t + 0.01, 0))
 def sleeve(G, m, half, off=0.0, th=0.009, bev=0.004, dens=0.75, bind=None, **k):
     """Padding or plate over the upper arm, both sides; half outline in (s, -t)."""
-    P = soften(both(half), 0.012); o = G.board(P, th, m, bev=bev, seg=3, step=0.012, dens=dens, **k); G.wrap(o, lambda v: arm(v.x, -v.y, v.z + off)); G.mir(o)
+    half = [(x * (1 + 0.34 * ease_(1 - abs(-y - 0.055) / 0.075)), y) for x, y in [(q.x, q.y) for q in even([(x, y, 0) for x, y in half], 0.02)]]      # wider round the joint: it closes the gap behind the plates when the arm goes forward
+    P = soften(both(half), 0.004); o = G.board(P, th, m, bev=bev, seg=3, step=0.012, dens=dens, **k); G.wrap(o, lambda v: arm(v.x, -v.y, v.z + off)); G.mir(o)
     if bind: t = G.tree(o); e = [arm(x, -y, 0.05) for x, y in inset(P, 0.0055)]; G.mir(G.strip(e + [e[0]], 0.0110, bind, t, ds=0.0115, curve=False, th=0.0026))
     return o
 
@@ -82,8 +84,8 @@ def radio(G, M, B, x, y, mp, rub, back=False, o=0.030):
 
 # ------------------------------------------------------------------ プレートキャリア (青)
 def ar_plate():
-    G = Gear('ar_plate', seed=61); G.gain = 0.84; C = (0.052, 0.062, 0.034); M = sewn('p', C, web=(0.044, 0.051, 0.030)); B = Body(G, M); put = B.put; pl = poly('plp', (0.026, 0.027, 0.024)); rub = rubber(); gm = gunmetal()
-    tn = cloth('tnp', (0.034, 0.038, 0.026), 'canvas', p=0.0016, crease=0, fade=0.3, decals=[dict(img=dec('tape_plate'), at=(0, 0.3380, 0.155), n=(0, 0, 1), w=0.100, h=0.0285, rough=0.8, relief=0.0006, worn=0.1, depth=0.08)]); B.lining(y0=0.072)
+    G = Gear('ar_plate', seed=61); G.gain = 0.84; C = SLATE; M = sewn('p', C); blueweb(M, 'p'); blu = blues('p'); B = Body(G, M); put = B.put; pl = poly('plp', (0.026, 0.027, 0.024)); rub = rubber(); gm = gunmetal()
+    tn = cloth('tnp', (0.026, 0.034, 0.046), 'canvas', p=0.0016, crease=0, fade=0.3, decals=[dict(img=dec('tape_plate'), at=(0, 0.3380, 0.155), n=(0, 0, 1), w=0.100, h=0.0285, rough=0.8, relief=0.0006, worn=0.1, depth=0.08)]); B.lining(y0=0.072)
     half = [(0, 0.060), (0.112, 0.060), (0.140, 0.082), (0.142, 0.250), (0.128, 0.318), (0.112, 0.372), (0.112, 0.408), (0.072, 0.408), (0.058, 0.392), (0, 0.390)]
     for back in (False, True):
         T = B.panel(half, M.cl, 0.0180, 0.004, back, M.bind, dome=lambda x, y: 0.0060 * ease_((0.118 - abs(x)) / 0.018) * ease_((y - 0.082) / 0.018) * ease_((0.356 - y - 0.45 * max(0, abs(x) - 0.06)) / 0.02)); B.molle(T, -0.1140, 0.1140, [0.112 + 0.0345 * k for k in range(5)], back)
@@ -93,13 +95,17 @@ def ar_plate():
             o = G.strip([B.pt(-0.034, 0.380, 0.030, True), B.pt(-0.026, 0.398, 0.045, True), B.pt(0.026, 0.398, 0.045, True), B.pt(0.034, 0.380, 0.030, True)], 0.0230, M.web, nrm=(0, 0.35, -1), th=0.0044); [B.tab(0.026, 0.030, M.web2, s * 0.036, 0.366, 0.0275, True) for s in (1, -1)]; o = G.board(rect(0.170, 0.042, 0.004, 3), 0.0022, M.pile, bev=0.0006, step=0.0125); G.drape(o, T, (0, 0, -1), lift=0.0002, at=(0, 0.3120, 0))
     # flat front flap with three sleeves for magazines lying against the plate, closed by shock cord
     for s in (-1, 0, 1):
-        x = s * 0.0770; o = G.soft((0, 0, 0.0100), (0.0700, 0.0980, 0.0190), M.cl2, r=0.008, res=0.0085, rxy=(0.004, 0.010), slack=0.05, press=0.0006, fold=0.0020, dens=1.05); t = G.tree(o); q = [o, G.strip([(a, b, 0.1) for a, b in ((-0.031, 0.042), (-0.031, -0.043), (0.031, -0.043), (0.031, 0.042))], 0.0034, M.seam, t, FR, ds=0.010, curve=False, th=0.0008), G.strip([(-0.030, 0.0385, 0.1), (0, 0.0385, 0.1), (0.030, 0.0385, 0.1)], 0.0150, M.bind, t, FR, ds=0.010, th=0.0018), G.strip([(0, 0.046, 0.1), (0, 0.014, 0.1), (0, -0.012, 0.1)], 0.0170, M.web2, t, FR, ds=0.008, th=0.0020)]; q += [G.board(rect(0.0200, 0.0160, 0.0040, 3), 0.0032, rub, bev=0.0010, step=0, z=0.0220)]; shift(G, q[-1:], (0, -0.0120, 0))
+        x = s * 0.0770; o = G.soft((0, 0, 0.0140), (0.0700, 0.0980, 0.0270), blu, r=0.008, res=0.0085, rxy=(0.004, 0.010), slack=0.05, press=0.0006, fold=0.0020, dens=1.05); t = G.tree(o); q = [o, G.strip([(a, b, 0.1) for a, b in ((-0.031, 0.042), (-0.031, -0.043), (0.031, -0.043), (0.031, 0.042))], 0.0034, M.seam, t, FR, ds=0.010, curve=False, th=0.0008), G.strip([(-0.030, 0.0385, 0.1), (0, 0.0385, 0.1), (0.030, 0.0385, 0.1)], 0.0150, M.bind, t, FR, ds=0.010, th=0.0018), G.strip([(0, 0.046, 0.1), (0, 0.014, 0.1), (0, -0.012, 0.1)], 0.0170, M.web2, t, FR, ds=0.008, th=0.0020)]; q += [G.board(rect(0.0200, 0.0160, 0.0040, 3), 0.0032, rub, bev=0.0010, step=0, z=0.0220)]; shift(G, q[-1:], (0, -0.0120, 0))
         q += [G.tube([(-0.026, 0.0385, 0.0205), (-0.018, 0.049, 0.018), (0.018, 0.049, 0.018), (0.026, 0.0385, 0.0205)], 0.0018, M.thr, seg=7, bend=0.006)]; A = B.fr(x, 0.1180, 0.0245); [G.move(o_, A) for o_ in q]
     B.band(0.075, 0.190, M.cl2, off=0.006, th=0.0090, bind=M.bind, cut=(0.118, 0.118), rows=(0.1010, 0.1330, 0.1650))
     for s in (1, -1):
         for y in (0.102, 0.164): B.tab(0.034, 0.026, M.web2, s * 0.1290, y, 0.0230); put('bk', lambda: buckle(G, pl, 0.0220), B.fr(s * 0.1560, y, 0.0180) @ R90)
-    B.strap(M.web, w=0.040, pad=M.cl, pw=0.062, o0=0.026); B.on_strap('ld', lambda: ladder(G, pl, 0.0380), 0.10, turn=False); B.on_strap('ld', None, 0.90, turn=False); B.on_strap('lp', lambda: [G.board(rect(0.014, 0.060, 0.003, 2), 0.0024, M.web2, bev=0.0008, step=0)], 0.34); B.on_strap('lp', None, 0.66)
-    radio(G, M, B, 0.0960, 0.2850, pl, rub, o=0.0285); A = B.fr(-0.100, 0.2780, 0.0290); q = dring(G, gm, 0.026, 0.0020); [G.move(o, A) for o in q]; B.tab(0.024, 0.020, M.web2, -0.100, 0.2860, 0.0280)
+    B.strap(M.web, w=0.040, pad=blu, pw=0.078, pt=0.020, o0=0.026); B.on_strap('ld', lambda: ladder(G, pl, 0.0380), 0.10, turn=False); B.on_strap('ld', None, 0.90, turn=False); B.on_strap('lp', lambda: [G.board(rect(0.014, 0.060, 0.003, 2), 0.0024, M.web2, bev=0.0008, step=0)], 0.34); B.on_strap('lp', None, 0.66)
+    radio(G, M, B, 0.0960, 0.2850, pl, rub, o=0.0285)
+    # a long pouch across the breast, from the right shoulder down to the middle: what tells it from the soft vest
+    o = G.soft((0, 0, 0.0170), (0.0560, 0.1500, 0.0330), blu, r=0.011, res=0.0088, rxy=(0.010, 0.016), slack=0.05, press=0.0006, fold=0.0024, dens=1.05); t = G.tree(o); L = G.board(rect(0.0590, 0.0520, 0.007, 3, 0, 0.0480), 0.0034, M.cl, bev=0.0012, step=0.010); G.drape(L, t, FR, lift=0.0006); q = [o, L]
+    q += [G.strip([(0, y, 0.1) for y in (0.060, 0.034, 0.008, -0.014)], 0.0210, M.web2, G.tree(o, L), FR, ds=0.008, th=0.0022, taut=4)]; b = buckle(G, pl, 0.0210); [G.move(o_, T_((0, 0.0150, 0.0395))) for o_ in b]; q += b; q += [G.strip([(x, -0.0480, 0.1) for x in (-0.030, 0, 0.030)], 0.0200, M.web2, t, FR, ds=0.009, th=0.0020)]
+    A = B.fr(-0.0620, 0.2520, 0.0230) @ Matrix.Rotation(RAD(38), 4, 'Z'); [G.move(o_, A) for o_ in q]
     return G
 
 
@@ -190,24 +196,24 @@ def ar_samurai():
 
 # ------------------------------------------------------------------ 精鋭用プレートキャリア「隼」(金)
 def ar_elite():
-    G = Gear('ar_elite', seed=64); G.gain = 0.82; C = (0.030, 0.043, 0.051); M = sewn('e', C, pale=2.5, web=(0.020, 0.028, 0.033), scuff=0.08, p=0.0020, dirt=0.18); B = Body(G, M, 0.0); put = B.put; gd = gold('gde'); pl = poly('ple', (0.018, 0.019, 0.021)); rub = rubber(); INK = (0.16, 0.215, 0.245)
-    cer = hard('cere', (0.050, 0.070, 0.082), rough=0.38, metal=0.30, wear=0.8, wearc=INK, wearm=0.3, wearr=0.30, edge=0.0026, patina=((0.030, 0.040, 0.047), 0.4), scratch=0.5, grain=0.00022, grainsc=640, noisec=0.16, dirt=0.15, decals=[dict(img=dec('stencil_elite'), at=(-0.0835, 0.1560, 0.14), n=(0, 0, 1), w=0.050, h=0.0132, rough=0.45, worn=0.10, depth=0.10)])
+    G = Gear('ar_elite', seed=64); G.gain = 0.82; C = (0.0190, 0.0190, 0.0200); M = sewn('e', C, pale=2.5, web=(0.0150, 0.0148, 0.0150), scuff=0.08, p=0.0020, dirt=0.18); B = Body(G, M, 0.0); put = B.put; gd = gold('gde'); pl = poly('ple', (0.018, 0.019, 0.021)); rub = rubber(); INK = (0.235, 0.225, 0.205); gf_ = gilt('gfe'); ink = hard('inke', (0.020, 0.018, 0.016), rough=0.42, metal=0.5, wear=0.5, wearc=(0.30, 0.22, 0.10))
+    cer = hard('cere', (0.0260, 0.0265, 0.0285), rough=0.38, metal=0.30, wear=0.8, wearc=INK, wearm=0.3, wearr=0.30, edge=0.0026, patina=((0.016, 0.016, 0.017), 0.4), scratch=0.5, grain=0.00022, grainsc=640, noisec=0.16, dirt=0.15, decals=[dict(img=dec('stencil_elite'), at=(-0.0835, 0.1560, 0.14), n=(0, 0, 1), w=0.050, h=0.0132, rough=0.45, worn=0.10, depth=0.10)])
     car = carbon('care'); B.lining(y0=0.098)
     half = [(0, 0.085), (0.088, 0.085), (0.124, 0.118), (0.132, 0.245), (0.118, 0.318), (0.108, 0.372), (0.108, 0.412), (0.074, 0.412), (0.060, 0.394), (0, 0.392)]
     for back in (False, True):
         T = B.panel(half, M.cl, 0.0120, 0.004, back, None, seam=M.seam, bev=0.004); gg = -1 if back else 1
-        ce = both([(0, 0.1160), (0.030, 0.1060), (0.044, 0.1300), (0.050, 0.2100), (0.040, 0.2820), (0.056, 0.3420), (0.050, 0.3740), (0, 0.3700)]); ob = plate(G, ce, cer, th=0.0100, z=0.0165, r=0.004, bev=0.0028, step=0.0105, dens=1.2, dome=lambda x, y: 0.0110 * max(0, 1 - abs(x) / 0.055)); G.wrap(ob, B.sk(0, back))
+        ce = both([(0, 0.1160), (0.030, 0.1060), (0.044, 0.1300), (0.050, 0.2100), (0.040, 0.2820), (0.056, 0.3420), (0.050, 0.3740), (0, 0.3700)]); ob = plate(G, ce, gf_, th=0.0100, z=0.0165, r=0.004, bev=0.0028, step=0.0105, dens=1.2, dome=lambda x, y: 0.0110 * max(0, 1 - abs(x) / 0.055)); G.wrap(ob, B.sk(0, back))
         b = border(G, inset(soften(ce, 0.004), 0.0042), inset(soften(ce, 0.004), 0.0051), 0.0008, gd, 0.0262, lambda x, y: 0.0110 * max(0, 1 - abs(x) / 0.055), 0.0100, b=0.0003); G.wrap(b, B.sk(0, back))
         for s in (1, -1):                                           # five feathers of composite on each side, the lowest outermost
             for i in range(5):
-                y = 0.3400 - 0.0440 * i; P = [(0.050 - 0.002 * i, y + 0.022), (0.096 + 0.004 * i - 0.014 * (i == 0), y + 0.034 - 0.004 * i), (0.118 + 0.002 * i - 0.016 * (i == 0), y + 0.014 - 0.004 * i), (0.108 + 0.002 * i - 0.010 * (i == 0), y - 0.020 - 0.006 * i), (0.060, y - 0.034), (0.046 - 0.001 * i, y - 0.026)]; P = P if s > 0 else mirx(P); m = car if i % 2 else cer
-                ob = plate(G, P, m, th=0.0056, z=0.0150 + 0.0006 * i, r=0.005, bev=0.0018, step=0.0105, dens=1.1, dome=lambda x, yy, y=y: 0.0075 * max(0, min(1, (y + 0.030 - yy) / 0.065)) ); G.wrap(ob, B.sk(0, back)); e = [(s * (0.107 + 0.002 * i - 0.010 * (i == 0)), y - 0.0160 - 0.006 * i), (s * 0.084, y - 0.0235 - 0.003 * i), (s * 0.061, y - 0.0300)]; G.strip([B.pt(x, yy, 0.0150 + 0.0006 * i + 0.0056 + 0.0072, back) for x, yy in e], 0.0011, gd, nrm=lambda t, s=s, y=y, back=back: B.S.nor(B.u(s * 0.085, y, back), y), th=0.0008, edge=0.0003, curve=False)
+                y = 0.3400 - 0.0440 * i; P = [(0.050 - 0.002 * i, y + 0.022), (0.096 + 0.004 * i - 0.014 * (i == 0), y + 0.034 - 0.004 * i), (0.118 + 0.002 * i - 0.016 * (i == 0), y + 0.014 - 0.004 * i), (0.108 + 0.002 * i - 0.010 * (i == 0), y - 0.020 - 0.006 * i), (0.060, y - 0.034), (0.046 - 0.001 * i, y - 0.026)]; P = P if s > 0 else mirx(P); m = gf_ if i == 4 else car if i % 2 else cer
+                ob = plate(G, P, m, th=0.0056, z=0.0150 + 0.0006 * i, r=0.005, bev=0.0018, step=0.0105, dens=1.1, dome=lambda x, yy, y=y: 0.0075 * max(0, min(1, (y + 0.030 - yy) / 0.065)) ); G.wrap(ob, B.sk(0, back)); e = [(s * (0.107 + 0.002 * i - 0.010 * (i == 0)), y - 0.0160 - 0.006 * i), (s * 0.084, y - 0.0235 - 0.003 * i), (s * 0.061, y - 0.0300)]; G.strip([B.pt(x, yy, 0.0150 + 0.0006 * i + 0.0056 + 0.0072, back) for x, yy in e], 0.0034, gf_, nrm=lambda t, s=s, y=y, back=back: B.S.nor(B.u(s * 0.085, y, back), y), th=0.0008, edge=0.0003, curve=False)
         o = G.board(rect(0.100, 0.0200, 0.0030, 2), 0.0018, M.pile, bev=0.0005, step=0.0125); G.drape(o, T, (0, 0, gg), lift=0.0002, at=(0, 0.3840, 0))
-    # falcon in gold on the keel
+    # falcon in black on the keel
     fa = []
     for s in (1, -1):
-        for i in range(5): P = [(0.0030, -0.0070 + 0.0052 * i), (0.0400 - 0.0062 * i, 0.0250 - 0.0078 * i), (0.0345 - 0.0057 * i, 0.0155 - 0.0070 * i), (0.0044, -0.0110 + 0.0044 * i - 0.004)]; P = [(s * x, y + 0.004) for x, y in P]; fa.append(G.board(P if s > 0 else P[::-1], 0.0022, gd, bev=0.0006, step=0, z=0.0006 * (4 - i)))
-    fa.append(G.board(soften([(-0.0048, 0.0140), (-0.0012, 0.0190), (0.0042, 0.0180), (0.0088, 0.0130), (0.0052, 0.0120), (0.0050, 0.0040), (0.0040, -0.0140), (0.0075, -0.0290), (0, -0.0235), (-0.0075, -0.0290), (-0.0040, -0.0140), (-0.0050, 0.0040)], 0.0010, 2), 0.0042, gd, bev=0.0010, step=0, z=0.0006)); A = B.fr(0, 0.3180, 0.0366); [G.move(q, A) for q in fa]
+        for i in range(5): P = [(0.0030, -0.0070 + 0.0052 * i), (0.0400 - 0.0062 * i, 0.0250 - 0.0078 * i), (0.0345 - 0.0057 * i, 0.0155 - 0.0070 * i), (0.0044, -0.0110 + 0.0044 * i - 0.004)]; P = [(s * x, y + 0.004) for x, y in P]; fa.append(G.board(P if s > 0 else P[::-1], 0.0026, ink, bev=0.0006, step=0, z=0.0006 * (4 - i)))
+    fa.append(G.board(soften([(-0.0048, 0.0140), (-0.0012, 0.0190), (0.0042, 0.0180), (0.0088, 0.0130), (0.0052, 0.0120), (0.0050, 0.0040), (0.0040, -0.0140), (0.0075, -0.0290), (0, -0.0235), (-0.0075, -0.0290), (-0.0040, -0.0140), (-0.0050, 0.0040)], 0.0010, 2), 0.0046, ink, bev=0.0010, step=0, z=0.0006)); A = B.fr(0, 0.3180, 0.0366); A = A @ Matrix.Scale(1.25, 4); [G.move(q, A) for q in fa]
     # open-work side bands, gilt quick releases
     B.band(0.110, 0.205, M.cl2, off=0.004, th=0.0055, cut=(0.112, 0.112), windows=[(cx, cy, 0.030, 0.0190) for cx in (0.14, 0.38, 0.62, 0.86) for cy in (0.1340, 0.1810)]); [G.strip([B.S.at(s * lerp(0.114, B.S.half(0.157) - 0.114, k / 12), 0.1575, 0.0096) for k in range(13)], 0.0170, M.web2, nrm=lambda t, s=s: B.S.nor(s * lerp(0.114, B.S.half(0.157) - 0.114, t), 0.157), th=0.0024, curve=False) for s in (1, -1)]
     qr = lambda: [G.board(soften([(-0.0170, -0.0230), (0.0130, -0.0230), (0.0190, -0.0110), (0.0190, 0.0110), (0.0130, 0.0230), (-0.0170, 0.0230)], 0.004), 0.0080, pl, bev=0.0022, step=0), G.board(rect(0.0200, 0.0260, 0.0040, 3), 0.0036, gd, bev=0.0011, step=0, z=0.0074), *[G.board(rect(0.0022, 0.0180, 0.0008, 1, -0.005 + 0.005 * k), 0.0010, pl, bev=0.0003, step=0, z=0.0108) for k in range(3)]]
@@ -217,7 +223,7 @@ def ar_elite():
     # shoulder: long feathers of ceramic and carbon fanned over the arm
     sleeve(G, M.cl2, [(0, -0.196), (0.090, -0.190), (0.108, -0.10), (0.090, -0.008), (0, -0.004)], off=-0.006, th=0.0070, bev=0.003)
     for i, (t0, t1, w) in enumerate(((0.008, 0.086, 0.092), (0.066, 0.140, 0.104), (0.120, 0.196, 0.106))):
-        P = [(-w * 0.94, -t0 - 0.008), (-w, -t1 + 0.030), (-w * 0.66, -t1 + 0.006), (0, -t1 - 0.012), (w * 0.66, -t1 + 0.006), (w, -t1 + 0.030), (w * 0.94, -t0 - 0.008), (w * 0.60, -t0), (-w * 0.60, -t0)]; dm = lambda x, y, t0=t0, t1=t1: 0.0120 * ease_((-y - t0) / (t1 - t0)) + 0.0065 * max(0, 1 - abs(x) / 0.05) * ease_((-y - t0 + 0.02) / 0.04); m = car if i == 1 else cer; ob = plate(G, P, m, th=0.0060, z=0.0030 + 0.0010 * i, r=0.006, bev=0.0020, step=0.0110, dens=1.15, dome=dm); Q = soften(P, 0.006); b = border(G, inset(Q, 0.0030), inset(Q, 0.0039), 0.0008, gd, 0.0088 + 0.0010 * i, dm, 0.0110, b=0.0003); ob.append(b); G.wrap(ob, lambda v: arm(v.x, -v.y, v.z)); [G.mir(o) for o in ob]
+        P = [(-w * 0.94, -t0 - 0.008), (-w, -t1 + 0.030), (-w * 0.66, -t1 + 0.006), (0, -t1 - 0.012), (w * 0.66, -t1 + 0.006), (w, -t1 + 0.030), (w * 0.94, -t0 - 0.008), (w * 0.60, -t0), (-w * 0.60, -t0)]; dm = lambda x, y, t0=t0, t1=t1: 0.0120 * ease_((-y - t0) / (t1 - t0)) + 0.0065 * max(0, 1 - abs(x) / 0.05) * ease_((-y - t0 + 0.02) / 0.04); m = gf_ if i == 2 else car if i == 1 else cer; ob = plate(G, P, m, th=0.0060, z=0.0030 + 0.0010 * i, r=0.006, bev=0.0020, step=0.0110, dens=1.15, dome=dm); Q = soften(P, 0.006); b = border(G, inset(Q, 0.0030), inset(Q, 0.0039), 0.0008, gd, 0.0088 + 0.0010 * i, dm, 0.0110, b=0.0003); ob.append(b); G.wrap(ob, lambda v: arm(v.x, -v.y, v.z)); [G.mir(o) for o in ob]
         for s_ in (1, -1): A = afr(s_ * w * 0.80, t0 + 0.022, 0.0092 + 0.0010 * i + 0.0120 * ease_(0.022 / (t1 - t0))); put('hg', lambda: hexbolt(G, gd, 0.0036, 0.0022), A); put('hg', None, MX @ A)
     return G
 
@@ -230,7 +236,7 @@ def carbon(name, c=(0.0110, 0.0125, 0.0140), rough=0.24, metal=0.25):
 
 # ------------------------------------------------------------------ 指揮官用装甲「鉄城」(金・ボス限定)
 def ar_bastion():
-    G = Gear('ar_bastion', seed=65); G.gain = 0.80; C = (0.0165, 0.0170, 0.0180); M = sewn('b', C, pale=3.2, web=(0.0125, 0.0125, 0.0130), scuff=0.12); B = Body(G, M, 0.003); put = B.put; gd = gold('gdb', patina=((0.095, 0.053, 0.022), 0.85)); gm = gunmetal('gmb', (0.060, 0.061, 0.065))
+    G = Gear('ar_bastion', seed=65); G.gain = 0.80; C = (0.0165, 0.0170, 0.0180); M = sewn('b', C, pale=3.2, web=(0.0125, 0.0125, 0.0130), scuff=0.12); B = Body(G, M, 0.003); put = B.put; gd = gold('gdb', patina=((0.095, 0.053, 0.022), 0.45)); gf_ = gilt('gfb'); gm = gunmetal('gmb', (0.060, 0.061, 0.065))
     K = dict(rough=0.46, metal=0.70, wear=1.15, wearc=(0.42, 0.41, 0.40), wearr=0.22, patina=((0.024, 0.021, 0.019), 0.65), scratch=1.4, grain=0.00032, grainsc=420, noisec=0.30, rvar=0.2)
     st = hard('stb', (0.038, 0.041, 0.045), edge=0.0046, decals=[dict(img=dec('stencil_bastion'), at=(0, 0.3250, -0.15), n=(0, 0, -1), w=0.120, h=0.037, rough=0.5, worn=0.15, depth=0.12)], **K); s2 = hard('st2b', (0.066, 0.069, 0.074), edge=0.0036, **K); B.lining()
     half = [(0, -0.026), (0.132, -0.026), (0.176, 0.030), (0.188, 0.200), (0.190, 0.262), (0.176, 0.330), (0.154, 0.400), (0.142, 0.495), (0.064, 0.508), (0.052, 0.462), (0, 0.450)]
@@ -239,10 +245,13 @@ def ar_bastion():
     eaves = lambda w, y0, y1, e=0.010, r=0.010: both([(0, y0), (w * 0.62, y0), (w * 0.90, y0 + 0.003), (w + e, y0 + r), (w + e * 0.9, y0 + r + 0.009), (w * 0.985, y0 + r + 0.013), (w * 0.94, y1), (0, y1)])      # a roof line: the corners turned up
     for back in (False, True):
         for i, (y0, y1, w, z) in enumerate(((0.010, 0.082, 0.126, 0.0150), (0.066, 0.140, 0.128, 0.0175), (0.124, 0.200, 0.130, 0.0200), (0.184, 0.262, 0.134, 0.0225))):
-            dm = lambda x, y, y0=y0, y1=y1: 0.0120 * max(0, (y1 - y) / (y1 - y0)) ** 1.4 + 0.0050 * max(0, 1 - abs(x) / 0.13); ob = plate(G, eaves(w, y0, y1), st if i % 2 else s2, th=0.0072, z=z, trim=gd, tw=0.0030, r=0.003, bev=0.0022, tin=0.0008, step=0.0115, dome=dm); G.wrap(ob, B.sk(0, back))
+            dm = lambda x, y, y0=y0, y1=y1: 0.0120 * max(0, (y1 - y) / (y1 - y0)) ** 1.4 + 0.0050 * max(0, 1 - abs(x) / 0.13); ob = plate(G, eaves(w, y0, y1), gf_ if i == 3 and back else st if i % 2 else s2, th=0.0072, z=z, trim=gd, tw=0.0030, r=0.003, bev=0.0022, tin=0.0008, step=0.0115, dome=dm); G.wrap(ob, B.sk(0, back))
             for s in (1, -1):
                 for x in (0.030, 0.074, 0.114): put('rg', lambda: rivet(G, gd, 0.0046, 0.0030), B.fr(s * x, y0 + 0.021, z + 0.0070 + dm(x, y0 + 0.021), back))
-        bp = both([(0, 0.2440), (0.090, 0.2440), (0.128, 0.2560), (0.140, 0.2800), (0.126, 0.3500), (0.106, 0.4020), (0.092, 0.4280), (0.070, 0.4300), (0.054, 0.4120), (0, 0.4080)]); dm = lambda x, y: 0.0150 * max(0, 1 - abs(x) / 0.13) ** 0.8 * ease_((y - 0.238) / 0.05) + 0.0060 * ease_((0.262 - y) / 0.02); ob = plate(G, bp, st, th=0.0105, z=0.0250, trim=gd, tw=0.0034, r=0.005, bev=0.0030, tin=0.0010, step=0.0110, dens=1.15, dome=dm); G.wrap(ob, B.sk(0, back))
+        bp = both([(0, 0.2440), (0.090, 0.2440), (0.128, 0.2560), (0.140, 0.2800), (0.126, 0.3500), (0.106, 0.4020), (0.092, 0.4280), (0.070, 0.4300), (0.054, 0.4120), (0, 0.4080)]); dm = lambda x, y: 0.0150 * max(0, 1 - abs(x) / 0.13) ** 0.8 * ease_((y - 0.238) / 0.05) + 0.0060 * ease_((0.262 - y) / 0.02); ob = framed(G, bp, st, th=0.0105, z=0.0250, trim=gf_, tw=0.0100, r=0.005, bev=0.0030, tin=0.0008, step=0.0110, dens=1.15, dome=dm, hi=0.0032); G.wrap(ob, B.sk(0, back))
+        # the roof of the castle across the breast: a broad gilt eave with upturned corners and a bowed gable, standing out like a shelf
+        rf = both([(0, 0.2360), (0.040, 0.2300), (0.086, 0.2200), (0.128, 0.2220), (0.1560, 0.2420), (0.1600, 0.2560), (0.1420, 0.2520), (0.112, 0.2560), (0.066, 0.2680), (0.030, 0.2860), (0, 0.2960)]); rd = lambda x, y: 0.0150 + 0.0230 * max(0, min(1, (0.2960 - 0.20 * abs(x) - y) / 0.055)) ** 0.9; ob = framed(G, rf, s2, th=0.0070, z=0.0300, trim=gf_, tw=0.0105, r=0.003, bev=0.0022, tin=0.0006, step=0.0095, dens=1.2, dome=rd, hi=0.0030); G.wrap(ob, B.sk(0, back))
+        for k in range(-6, 7): x = 0.0205 * k; G.strip([B.pt(x * (1 + 0.10 * t), lerp(0.2860 - 0.22 * abs(x), 0.2420 - 0.12 * abs(x) + 0.10 * max(0, abs(x) - 0.09), t), 0.0374 + rd(x, lerp(0.2860 - 0.22 * abs(x), 0.2420 - 0.12 * abs(x), t)), back) for t in (0, 0.25, 0.5, 0.75, 1)], 0.0062, st, nrm=(0, 0.35, -1 if back else 1), th=0.0040, edge=0.0016, ds=0.009)
         for s in (1, -1):
             for x, y in ((0.118, 0.274), (0.112, 0.352), (0.082, 0.414)): put('hx', lambda: hexbolt(G, gd, 0.0062, 0.0040), B.fr(s * x, y, 0.0352 + dm(x, y), back))
             P = [(s * x, y) for x, y in ((0.022, 0.3900), (0.064, 0.3980), (0.098, 0.3400), (0.112, 0.2860), (0.096, 0.2740), (0.040, 0.2660), (0.022, 0.2720))][::s]
@@ -267,7 +276,7 @@ def ar_bastion():
     # shoulders like corner towers: four roofs, a raised haute-piece against the neck
     sleeve(G, M.cl, [(0, -0.250), (0.126, -0.250), (0.128, -0.12), (0.102, -0.002), (0, 0.0)], off=-0.006, bind=M.bind)
     for i, (t0, t1, w) in enumerate(((0.002, 0.082, 0.106), (0.062, 0.138, 0.120), (0.118, 0.194, 0.128), (0.174, 0.250, 0.132))):
-        h = both([(0, -t1), (w * 0.66, -t1), (w * 0.94, -t1 + 0.003), (w + 0.008, -t1 + 0.013), (w + 0.006, -t1 + 0.022), (w * 0.97, -t1 + 0.028), (w * 0.92, -t0), (0, -t0)]); dm = lambda x, y, t0=t0, t1=t1: 0.0190 * max(0, min(1, (-y - t0) / (t1 - t0))) ** 1.5; ob = plate(G, h, s2 if i % 2 else st, th=0.0074, z=0.0040 + 0.0012 * i, trim=gd, tw=0.0032, r=0.004, bev=0.0023, tin=0.0008, step=0.0115, dome=dm); G.wrap(ob, lambda v: arm(v.x, -v.y, v.z)); [G.mir(o) for o in ob]
+        h = both([(0, -t1), (w * 0.66, -t1), (w * 0.94, -t1 + 0.003), (w + 0.008, -t1 + 0.013), (w + 0.006, -t1 + 0.022), (w * 0.97, -t1 + 0.028), (w * 0.92, -t0), (0, -t0)]); dm = lambda x, y, t0=t0, t1=t1, i=i, w=w: 0.0190 * max(0, min(1, (-y - t0) / (t1 - t0))) ** 1.5 + (0.0140 * max(0, (abs(x) - w * 0.72) / (w * 0.40)) ** 1.5 * max(0, min(1, (-y - t0) / (t1 - t0))) if i in (0, 3) else 0); h = h if i not in (0, 3) else both([(0, -t1 + (0.012 if i == 0 else 0)), (w * 0.60, -t1 + 0.004), (w * 0.90, -t1 - 0.002), (w + 0.018, -t1 + 0.018), (w + 0.022, -t1 + 0.034), (w * 0.98, -t1 + 0.030), (w * 0.92, -t0), (0, -t0)]); ob = (framed if i in (0, 3) else plate)(G, h, gf_ if i == 3 else s2 if i % 2 else st, th=0.0074, z=0.0040 + 0.0012 * i, trim=gf_ if i == 0 else gd, tw=0.0085 if i == 0 else 0.0032, r=0.004, bev=0.0023, tin=0.0008, step=0.0115, dome=dm); G.wrap(ob, lambda v: arm(v.x, -v.y, v.z)); [G.mir(o) for o in ob]
         for x in (-w * 0.78, -w * 0.26, w * 0.26, w * 0.78): A = afr(x, t1 - 0.021, 0.0040 + 0.0012 * i + 0.0072 + dm(0, -t1 + 0.021)); put('rg', None, A); put('rg', None, MX @ A)
     gf = plate(G, both([(0, -0.064), (0.040, -0.060), (0.074, -0.034), (0.088, 0.010), (0.084, 0.026), (0, 0.028)]), st, th=0.0068, z=0.0170, trim=gd, tw=0.0030, r=0.006, bev=0.0020, tin=0.0008, step=0.0115, dome=lambda x, y: 0.0060 * max(0, 1 - abs(x) / 0.08)); G.wrap(gf, B.sk()); [put('rg', None, B.fr(s * x, y, 0.0236 + 0.006 * (1 - x / 0.08))) for s in (1, -1) for x, y in ((0.062, -0.020), (0.030, -0.046))]
     return G

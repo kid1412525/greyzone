@@ -11,7 +11,7 @@ export function dress(bare, pieces, most = 0.011) {
     if (!same(before, P)) bend(m.I, before, P, m.n);
     if (part.tier) caps = { P, part: [...part], tier: part.tier };
     if (id.startsWith('bp_')) { let z = -9; for (let i = 0; i < part.length; i++) if (part[i] === 'sack' && Math.abs(P[i * 3]) < 0.1 && P[i * 3 + 1] > 1.05 && P[i * 3 + 1] < 1.35) z = Math.max(z, P[i * 3 + 2]); if (z > -0.3) back = z; }
-    const w = weigh(id, P, m.I, bare, part); if (!hm) below.push({ P, I: m.I, ...w, only: (v) => part[v] !== 'cap' && part[v] !== 'collar' });
+    const w = weigh(id, P, m.I, bare, part); if (!hm) below.push({ P, I: m.I, ...w, only: (v) => part[v] !== 'cap' && part[v] !== 'collar' && part[v] !== 'eave' });
     out.push({ id, p: P, n: m.n, uv: m.uv, I, si: w.si, sw: w.sw });
   }
   // how thick it is where the stock, the free hand and the forearms come (tools/gear/wear.js)

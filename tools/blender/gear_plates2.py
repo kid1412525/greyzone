@@ -20,7 +20,7 @@ def arm_plates(G, tiers, m, trim, tw, th=0.0072, tilt=0.0170, ridge=0.0, shape=N
 
 # ------------------------------------------------------------------ 強化外骨格アーマー「阿修羅」(金)
 def ar_asura():
-    G = Gear('ar_asura', seed=66); G.gain = 0.84; C = (0.0165, 0.0160, 0.0165); M = sewn('as', C, pale=3.0, web=(0.0130, 0.0125, 0.0125), scuff=0.10, dirt=0.18); B = Body(G, M, 0.003); put = B.put; gd = gold('gdas', rough=0.26, patina=((0.105, 0.060, 0.026), 0.55)); rub = rubber(); gm = gunmetal('gmas'); chrome = steel('chas', (0.50, 0.50, 0.52), rough=0.16, patina=None, scratch=0.3, dirt=0.1)
+    G = Gear('ar_asura', seed=66); G.gain = 0.84; C = (0.0165, 0.0160, 0.0165); M = sewn('as', C, pale=3.0, web=(0.0130, 0.0125, 0.0125), scuff=0.10, dirt=0.18); B = Body(G, M, 0.003); put = B.put; gd = gilt('gdas', rough=0.28); rub = rubber(); gm = gunmetal('gmas'); chrome = steel('chas', (0.50, 0.50, 0.52), rough=0.16, patina=None, scratch=0.3, dirt=0.1)
     blk = dark('bkas', decals=[dict(img=dec('stencil_asura'), at=(0, 0.0560, 0.16), n=(0, 0, 1), w=0.088, h=0.023, rough=0.5, worn=0.10, depth=0.10)]); core = hard('cras', (0.55, 0.16, 0.02), rough=0.2, wear=0, scratch=0, grain=0, dirt=0, noisec=0.2, emit=(0.72, 0.160, 0.010)); B.lining()
     half = [(0, -0.020), (0.128, -0.020), (0.170, 0.030), (0.184, 0.200), (0.184, 0.262), (0.170, 0.330), (0.148, 0.400), (0.138, 0.488), (0.064, 0.498), (0.052, 0.455), (0, 0.444)]
     for back in (False, True): B.panel(half, M.cl, 0.0120, 0.0, back, M.bind)
@@ -35,7 +35,7 @@ def ar_asura():
         # ribs of the frame: gilt, broad, from the breast bone round to the flank
         for i in range(5):
             y0 = 0.232 - 0.0430 * i; us = [lerp(0.062, 0.166 - 0.003 * i, k / 14) for k in range(15)]; yy = lambda u, y0=y0: y0 + 0.016 * math.sin((u - 0.062) / 0.10 * PI * 0.75) - 0.030 * ((u - 0.062) / 0.10) ** 2
-            for s in (1, -1): G.strip([B.pt(s * u, yy(u), 0.0180 + 0.0070 * math.sin(PI * min(1, (u - 0.060) / 0.11)), back) for u in us], 0.0220 - 0.0010 * i, gd, nrm=lambda t, s=s, back=back: B.S.nor(B.u(s * lerp(0.062, 0.166, t), 0.15, back), 0.15), th=0.0080, edge=0.0026, curve=False); [put('hxa', lambda: hexbolt(G, gm, 0.0052, 0.0034), B.fr(s * u, yy(u), 0.0258 + 0.0070 * math.sin(PI * min(1, (u - 0.060) / 0.11)), back)) for u in (0.074, 0.152)]
+            for s in (1, -1): G.strip([B.pt(s * u, yy(u), 0.0190 + 0.0070 * math.sin(PI * min(1, (u - 0.060) / 0.11)), back) for u in us], 0.0290 - 0.0010 * i, gd, nrm=lambda t, s=s, back=back: B.S.nor(B.u(s * lerp(0.062, 0.166, t), 0.15, back), 0.15), th=0.0080, edge=0.0026, curve=False); [put('hxa', lambda: hexbolt(G, gm, 0.0052, 0.0034), B.fr(s * u, yy(u), 0.0258 + 0.0070 * math.sin(PI * min(1, (u - 0.060) / 0.11)), back)) for u in (0.074, 0.152)]
     # the core on the breast: a gilt ring of petals, fire behind three bars
     A = B.fr(0, 0.3300, 0.0400); R0 = 0.0420; q = [G.lathe([(0, 0.0060), (R0 * 0.55, 0.0050), (R0 * 0.80, 0.0030)], (0, 0, 0), 'z', core, seg=40, cap=False), G.lathe([(R0 * 0.78, 0.0010), (R0 * 0.80, 0.0110), (R0 * 0.90, 0.0150), (R0 * 1.06, 0.0135), (R0 * 1.18, 0.0070), (R0 * 1.18, -0.024)], (0, 0, 0), 'z', gd, seg=48, cap=False, sharp=40)]
     for k in range(3): a = TAU * k / 3 + PI / 2; q.append(G.cyl((0, 0, 0.0115), (R0 * 0.84 * math.cos(a), R0 * 0.84 * math.sin(a), 0.0115), 0.0030, gd, seg=10))
@@ -58,10 +58,12 @@ def ar_asura():
     collar(G, M, M.cl, y0=0.480, y1=0.540, gap=0.050, back=0.022, rows=2, bind=M.bind)
     # shoulders: round plates with the joint of the frame, a gilt rod down the arm
     sleeve(G, M.cl, [(0, -0.240), (0.118, -0.240), (0.122, -0.11), (0.098, -0.004), (0, 0.0)], off=-0.006, bind=M.bind)
-    arm_plates(G, ((0.000, 0.096, 0.104), (0.078, 0.160, 0.114), (0.142, 0.226, 0.116)), blk, gd, 0.0052, ridge=0.006)
+    # six narrow lames, every second of gold, each drawn out into a claw before and behind: the six arms of the guardian
+    claw = lambda t0, t1, w: both([(0, -t1 - 0.004), (w * 0.40, -t1), (w * 0.78, -t1 + 0.002), (w * 1.02, -t1 - 0.006), (w * 1.24, -t1 - 0.020), (w * 1.13, -t1 + 0.014), (w * 1.00, -t0 - 0.006), (w * 0.60, -t0), (0, -t0)])
+    arm_plates(G, tuple((0.036 * i, 0.036 * i + 0.050, 0.092 + 0.0050 * min(i, 4)) for i in range(6)), (blk, gd), gd, 0.0034, th=0.0062, tilt=0.0150, ridge=0.005, shape=claw)
     jt = lambda: [G.lathe([(0.0310, -0.006), (0.0310, 0.0070), (0.0270, 0.0110), (0.0210, 0.0110), (0.0190, 0.0070), (0.0110, 0.0070), (0.0100, 0.0130), (0.0060, 0.0150), (0, 0.0150)], (0, 0, 0), 'z', gd, seg=36, cap=False, sharp=40)]
-    for t, k in ((0.052, 1.0), (0.190, 0.72)): A = afr(0, t, 0.0240 if t < 0.1 else 0.0270) @ Matrix.Scale(k, 4); put('jt', jt, A); put('jt', None, MX @ A)
-    for s_ in (0.016, -0.016): G.mir(G.cyl(arm(s_, 0.066, 0.0300), arm(s_, 0.182, 0.0330), 0.0050, gd, seg=12))
+    for t, k in ((0.022, 0.86), (0.200, 0.66)): A = afr(0, t, 0.0200 if t < 0.1 else 0.0290) @ Matrix.Scale(k, 4); put('jt', jt, A); put('jt', None, MX @ A)
+    for s_ in (0.016, -0.016): G.mir(G.cyl(arm(s_, 0.040, 0.0270), arm(s_, 0.192, 0.0330), 0.0050, gd, seg=12))
     gf = full(G, both([(0, -0.070), (0.034, -0.062), (0.066, -0.034), (0.080, 0.008), (0.074, 0.026), (0, 0.028)]), blk, th=0.0068, z=0.0150, trim=gd, tw=0.0044, r=0.008, bev=0.0022, tin=0.0006, step=0.0115, dome=lambda x, y: 0.0080 * max(0, 1 - abs(x) / 0.08), hi=0.0024); G.wrap(gf, B.sk()); return G
 
 
@@ -76,7 +78,7 @@ def kurikara(G, gd, m2, s=1.0):
 
 
 def ar_fortress():
-    G = Gear('ar_fortress', seed=67); G.gain = 0.86; C = (0.040, 0.043, 0.030); M = sewn('fo', C, pale=2.4, web=(0.030, 0.030, 0.023), weave='canvas', scuff=0.16, crease=0.0036, thread=(0.42, 0.29, 0.11)); B = Body(G, M, 0.006); put = B.put; gd = gold('gdfo', rough=0.28, patina=((0.105, 0.060, 0.026), 0.55)); gm = gunmetal('gmfo')
+    G = Gear('ar_fortress', seed=67); G.gain = 0.86; C = (0.040, 0.043, 0.030); M = sewn('fo', C, pale=2.4, web=(0.030, 0.030, 0.023), weave='canvas', scuff=0.16, crease=0.0036, thread=(0.42, 0.29, 0.11)); B = Body(G, M, 0.006); put = B.put; gd = gilt('gdfo', rough=0.30); gm = gunmetal('gmfo')
     pn = dark('pnfo', (0.042, 0.045, 0.033), metal=0.15, wearc=(0.27, 0.25, 0.19), decals=[dict(img=dec('stencil_fudo'), at=(0, 0.3300, -0.16), n=(0, 0, -1), w=0.130, h=0.040, rough=0.5, worn=0.10, depth=0.12)]); ink = dark('ikfo', (0.014, 0.013, 0.012), metal=0.1); B.lining()
     half = [(0, -0.040), (0.136, -0.040), (0.182, 0.020), (0.192, 0.200), (0.194, 0.262), (0.182, 0.330), (0.160, 0.400), (0.146, 0.498), (0.064, 0.512), (0.052, 0.462), (0, 0.450)]; inner = lambda x, y: ease_((0.150 - abs(x)) / 0.030) * ease_((y + 0.010) / 0.030)
     quilt = lambda x, y: 0.0030 * inner(x, y) * abs(math.sin(PI * (x + y) / 0.040)) ** 0.5 * abs(math.sin(PI * (x - y) / 0.040)) ** 0.5
@@ -89,17 +91,26 @@ def ar_fortress():
     bow = lambda x: 0.0230 * max(0.0, 1 - (x / 0.150) ** 2)
     for back in (False, True):
         for i, (Q, y0, y1) in enumerate(((curved_([(0, -0.016), (0.060, -0.012), (0.116, 0.004), (0.136, 0.040), (0.138, 0.104), (0.120, 0.112), (0, 0.108)]), -0.016, 0.112), (curved_([(0, 0.092), (0.080, 0.092), (0.128, 0.100), (0.142, 0.126), (0.143, 0.196), (0.126, 0.208), (0, 0.208)]), 0.092, 0.208), (curved_([(0, 0.190), (0.090, 0.190), (0.138, 0.204), (0.149, 0.240), (0.143, 0.300), (0.128, 0.352), (0.108, 0.390), (0.082, 0.409), (0.044, 0.413), (0, 0.413)]), 0.190, 0.430))):
-            dm = lambda x, y, y0=y0, y1=y1: bow(x) + 0.0130 * max(0, (y1 - y) / (y1 - y0)) ** 2; z = 0.0240 + 0.0030 * i; ob = full(G, Q, pn, th=0.0120, z=z, trim=gd, tw=0.0074, r=0.002, bev=0.0040, tin=0.0010, step=0.0115, dens=1.15, dome=dm, hi=0.0030); G.wrap(ob, B.sk(0, back))
+            dm = lambda x, y, y0=y0, y1=y1: bow(x) + 0.0130 * max(0, (y1 - y) / (y1 - y0)) ** 2; z = 0.0240 + 0.0030 * i; ob = full(G, Q, gd if back and i == 1 else pn, th=0.0120, z=z, trim=gd, tw=0.0095, r=0.002, bev=0.0040, tin=0.0010, step=0.0115, dens=1.15, dome=dm, hi=0.0030); G.wrap(ob, B.sk(0, back))
             for s in (1, -1):
                 for x, y in (((0.114, y0 + 0.040), (0.060, y0 + 0.022)) if i < 2 else ((0.130, 0.250), (0.120, 0.346), (0.074, 0.398))): put('rvf', lambda: rivet(G, gd, 0.0070, 0.0044), B.fr(s * x, y, z + 0.0116 + dm(x, y), back))
-    E = kurikara(G, gd, ink, 1.08); shift(G, E, (0, 0.2880, 0)); G.wrap(E, lambda v: B.S.at(v.x, v.y, 0.0300 + 0.0118 + bow(v.x) + 0.0130 * max(0, (0.430 - v.y) / 0.24) ** 2 + v.z))
+    E = kurikara(G, gd, ink, 1.42); shift(G, E, (0, 0.2900, 0)); G.wrap(E, lambda v: B.S.at(v.x, v.y, 0.0300 + 0.0118 + bow(v.x) + 0.0130 * max(0, (0.430 - v.y) / 0.24) ** 2 + v.z))
     # high blast collar with a gilt lip
     Cc, H, tc = collar(G, M, M.cl, y0=0.474, y1=0.584, gap=0.036, back=0.026, rows=3, th=0.018, bind=M.bind); us = [0.036 + (2 * H - 0.072) * i / 40 for i in range(41)]; f_ = lambda u: min(u, 2 * H - u); ty = lambda u: lerp(0.584, 0.610, ease_(min(1, f_(u) / H)))
     G.strip([Cc.at(u * Cc.half(ty(u)) / H, ty(u) - 0.016, 0.0190) for u in us], 0.0140, gd, nrm=lambda t: Cc.nor((0.036 + (2 * H - 0.072) * t) * Cc.half(0.58) / H, 0.58), th=0.0044, curve=False, edge=0.0014)
     B.strap(M.web, w=0.056, x=0.090, y0=0.404, y1=0.404, o0=0.046, th=0.0064, pad=M.cl, pw=0.080, pt=0.020); B.on_strap('sbf', lambda: slide(G, gd, 0.0580, 0.0040, 0.0360, 0.0048, bar=False), 0.14); B.on_strap('sbf', None, 0.86)
     # arms: thick quilted sleeve, three broad plates
     sleeve(G, M.cl, [(0, -0.290), (0.120, -0.290), (0.132, -0.12), (0.104, -0.002), (0, 0.0)], off=-0.006, th=0.0140, bind=M.bind)
-    arm_plates(G, ((0.000, 0.098, 0.110), (0.080, 0.180, 0.124), (0.160, 0.262, 0.126)), pn, gd, 0.0068, th=0.0100, tilt=0.0200, rv=('rvf', None), put=put, xs=(0.74, 0.24))
+    arm_plates(G, ((0.000, 0.098, 0.110), (0.080, 0.180, 0.124), (0.160, 0.262, 0.126)), (pn, pn, gd), gd, 0.0068, th=0.0100, tilt=0.0200, rv=('rvf', None), put=put, xs=(0.74, 0.24))
+    # his mantle of flames: tongues of gold standing up from the shoulders and, behind the head, a halo (put away with the collar under the straps of a pack or a rig)
+    def flame(P, th, m=gd): return G.board([(q.x, q.y) for q in smooth_path([(x, y, 0) for x, y in P + P[:1]], 0.0040)][:-1], th, m, bev=0.0018, seg=2, step=0.012, sharp=35, dens=1.1)
+    TG = [(-0.020, 0.000), (0.020, 0.000), (0.027, 0.022), (0.019, 0.044), (0.022, 0.060), (0.009, 0.050), (0.003, 0.072), (-0.004, 0.098), (-0.010, 0.064), (-0.018, 0.048), (-0.027, 0.026)]
+    for k, (s_, sc, an_) in enumerate(((-0.066, 0.62, -0.50), (-0.034, 0.82, -0.24), (0.0, 1.0, 0.0), (0.034, 0.82, 0.24), (0.066, 0.62, 0.50))):
+        f = flame([(x * sc, y * sc * 0.60) for x, y in TG], 0.0046); p = arm(s_, 0.052, 0.0240); up_ = (arm(s_, 0.030, 0) - arm(s_, 0.075, 0)).normalized() * 0.55 + Vector((0.55, 0.62, 0)) + Vector((0, 0, math.sin(an_) * 0.8)); n_ = Vector((1, -0.35, 0.9 * math.sin(an_))); G.move(f, frame(p, n_ - up_.normalized() * n_.dot(up_.normalized()), up=up_)); G.mir(f)
+    for k in range(7):
+        a = RAD(lerp(-66, 66, k / 6)); sc = (0.68, 0.84, 0.96, 1.10, 0.96, 0.84, 0.68)[k]; f = flame([(x * sc * (1 if k <= 3 else -1), y * sc) for x, y in (TG if k <= 3 else TG[::-1])], 0.0050); G.move(f, frame((0.088 * math.sin(a), 0.560 + 0.060 * math.cos(a) - 0.010, -0.1260), (0, 0.05, -1), up=(math.sin(a) * 0.9, math.cos(a) + 0.15, 0)))
+    G.tube([(0.088 * math.sin(RAD(d)), 0.548 + 0.060 * math.cos(RAD(d)), -0.1240) for d in range(-84, 85, 7)], 0.0070, gd, seg=10)
+    for d in (-80, -42, 0, 42, 80): q = (0.088 * math.sin(RAD(d)), 0.548 + 0.060 * math.cos(RAD(d))); G.tube([(q[0], q[1], -0.1240), (q[0] * 0.97, q[1] - 0.012, -0.1180), (q[0] * 0.90, q[1] - 0.026, -0.0960)], 0.0058, gd, seg=10)      # clasps that hold it on the collar
     g0 = B.panel(None, M.cl, 0.0160, 0.0120, False, M.bind, closed=both([(0, -0.150), (0.050, -0.146), (0.092, -0.110), (0.108, -0.030), (0.104, 0.000), (0, 0.000)]), r=0.016); dm = lambda x, y: 0.0120 * max(0, 1 - (x / 0.09) ** 2); ob = full(G, curved_([(0, -0.130), (0.036, -0.124), (0.070, -0.096), (0.084, -0.044), (0.080, -0.022), (0, -0.018)]), pn, th=0.0090, z=0.0290, trim=gd, tw=0.0060, r=0.002, bev=0.0030, tin=0.0008, step=0.0115, dome=dm, hi=0.0028); G.wrap(ob, B.sk()); [put('rvf', None, B.fr(s * 0.058, -0.050, 0.0378 + dm(0.058, 0))) for s in (1, -1)]; return G
 
 

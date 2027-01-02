@@ -57,7 +57,7 @@ def bp_assault():
     front = G.soft((X(322), (Y(588) + Y(64)) / 2, 0.131), (0.256, Y(64) - Y(588), 0.060), can, r=0.020, rxy=(0.078, 0.030), shape=s1, slack=0.085, press=0.0010, rough=0.010, dens=1.12)
     TB, TF, TM = G.tree(back), G.tree(front), G.tree(back, front)
     # ---- lower pocket, a full cushion
-    low = G.soft((X(321), (Y(597) + Y(296)) / 2, 0.170), (0.232, Y(296) - Y(597), 0.082), can, r=0.026, rxy=(0.050, 0.034), slack=0.095, press=0.0012, rough=0.010, dens=1.15, shape=lambda x, y, z, p: Vector((p.x, p.y, p.z + (0.010 * (1 - x * x) * (1 - y * y) if z > 0 else 0) - 0.012 * max(0, y) ** 2)))
+    low = G.soft((X(321), (Y(597) + Y(296)) / 2, 0.170), (0.232, Y(296) - Y(597), 0.082), blu, r=0.026, rxy=(0.050, 0.034), slack=0.095, press=0.0012, rough=0.010, dens=1.15, shape=lambda x, y, z, p: Vector((p.x, p.y, p.z + (0.010 * (1 - x * x) * (1 - y * y) if z > 0 else 0) - 0.012 * max(0, y) ** 2)))
     TL = G.tree(low); ALL = G.tree(back, front, low)
     # ---- zips: round the back part, round the front panel, over the lower pocket — each between two rows of stitched edge
     G.strip([(X(322) + x, y, z) for x, y, z in arch(0.145, Y(330), Y(46), 0.082, 0.070)], 0.0140, zipm, TB, ds=0.010, curve=False, lift=0.0012); G.strip([(X(322) + x, y, z) for x, y, z in arch(0.140, Y(520), Y(50), 0.082, 0.112)], 0.0155, zipm, TM, ds=0.010, curve=False, lift=0.0022)

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { pieces } from '/src/chars/gear/weigh.js';
 import { studio, BOXES, LAMPS } from '/src/ui/studio.js';
 
 const root = document.getElementById('r');
@@ -34,11 +35,17 @@ function init() {
 }
 const load = async (u) => { if (!models.has(u)) models.set(u, (await ld.loadAsync(u)).scene); return models.get(u); };
 
+/** The cloth for the throat belongs to the person, not to the picture of the helmet: loose pieces wholly below the chin are left out. */
+function bare(o) {
+  const g = o.geometry = o.geometry.clone(), P = g.attributes.position.array, I = g.index.array, pc = pieces(P, I), lo = new Float32Array(pc.n).fill(9), hi = new Float32Array(pc.n).fill(-9), z = new Float32Array(pc.n).fill(-9); for (let i = 0; i < pc.id.length; i++) { const k = pc.id[i]; lo[k] = Math.min(lo[k], P[i * 3 + 1]); hi[k] = Math.max(hi[k], P[i * 3 + 1]); z[k] = Math.max(z[k], P[i * 3 + 2]); }
+  g.setIndex([...I].filter((_, i) => { const k = pc.id[I[i - (i % 3)]]; return !(hi[k] + lo[k] < -0.35 && lo[k] < -0.235 && z[k] > 0.05); }));
+}
 /** One picture → png/webp data url. az: degrees around the piece (0 = its front), el: above it, lod: which copy (name__1 …). pad: air around it. */
 window.pic = async ({ url, az = 0, el = 10, w = 512, h = 512, lod = 0, pad = 1.08, fixed = 0, type = 'image/png', front = 1, shade = 0 }) => {
   if (!R) init();
   const src = await load(url), g = new THREE.Group(), m = src.clone(true);
   m.traverse((o) => { if (o.isMesh || o.isGroup) { const k = /__(\d)$/.exec(o.name); if (o.isMesh) o.visible = (k ? +k[1] : 0) === lod; if (o.isMesh && shade) o.material = new THREE.MeshStandardMaterial({ color: 0x999999, roughness: 0.7 }); } });
+  if (/hm_(maska|kongo|heavy)/.test(url)) m.traverse((o) => { if (o.isMesh) bare(o); });
   m.rotation.y = -Math.PI / 2 * front - az * Math.PI / 180; g.add(m); scene.add(g); g.updateMatrixWorld(true);
   const e = el * Math.PI / 180, eye = new THREE.Vector3(-Math.cos(e), Math.sin(e), 0), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
   cam.position.copy(eye); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);

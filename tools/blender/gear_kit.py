@@ -35,6 +35,11 @@ def paint(name, base, chip=(0.30, 0.30, 0.31), wear=0.7, **k):
 
 
 def gold(name='goldk', base=(0.43, 0.275, 0.095), **k): return brass(name, base, **{**dict(rough=0.30, wear=0.8, wearc=(0.82, 0.63, 0.31), wearr=0.16, patina=((0.105, 0.060, 0.026), 0.72), scratch=0.3, dirt=0.18), **k})
+def gilt(name='giltk', base=(0.600, 0.345, 0.070), **k): return brass(name, base, **{**dict(rough=0.34, metal=0.90, wear=0.55, wearc=(0.86, 0.66, 0.30), wearr=0.20, patina=((0.300, 0.150, 0.030), 0.35), scratch=0.35, dirt=0.10, noisec=0.10, grain=0.00018, edge=0.0026), **k})      # whole faces of gold: has to read as gold from across a field, so no dark blotches
+SLATE = (0.046, 0.074, 0.112); BLUE = (0.024, 0.070, 0.200); BLUF = (0.105, 0.200, 0.400)      # ground and accent of the blue tier
+def blues(tag, c=BLUE, weave='cordura', **k): return cloth('blu' + tag, c, weave, **{**dict(p=0.0024, bump=0.0005, wdark=0.55, scuff=0.16, fade=0.5, fadec=BLUF, crease=0.0020, creasesc=20, dirt=0.22, dirtc=(0.050, 0.045, 0.040), noisec=0.26), **k})
+def blueweb(M, tag, c=(0.024, 0.056, 0.142)):
+    w = dict(fade=0.5, fadec=(0.100, 0.190, 0.370), crease=0, wdark=0.55); M.web = cloth('webb' + tag, c, 'webbing', stitch=(-0.0105, 0.0105), stitchc=(0.110, 0.195, 0.370), **w); M.web2 = cloth('web2b' + tag, c, 'webbing', **w); M.mol = cloth('molb' + tag, c, 'webbing', tack=0.038, **w); return M
 def steel(name='steelk', base=(0.20, 0.205, 0.215), **k): return hard(name, base, **{**dict(rough=0.36, metal=1.0, wear=0.8, wearc=(0.62, 0.62, 0.64), wearr=0.18, patina=((0.045, 0.042, 0.040), 0.7), scratch=0.9, dirt=0.25, noisec=0.22), **k})
 
 
@@ -88,6 +93,18 @@ def chin(G, M, mb, x0=0.1075, yf=0.010, yb=0.000, cup=True, w=0.0170, zf=0.036, 
     if buck: Q = smooth_path(P, 0.004); i = round(0.34 * (len(Q) - 1)); A = frame(Q[i] + Vector((0.0016, -0.0006, 0.0010)), (0.72, -0.35, 0.60), up=Q[i - 1] - Q[i + 1]); put('b', lambda: buckle(G, mb, w), A)
     if cup:
         q = G.board(soften(both([(0, -0.0150), (0.0200, -0.0135), (0.0290, 0.0), (0.0210, 0.0120), (0, 0.0135)]), 0.006), 0.0060, M.cl2, bev=0.0022, seg=3, step=0.008, dome=lambda x, y: -7.0 * x * x - 6.0 * max(0, -y) ** 2); G.move(q, frame((0, -0.1215, 0.1030), (0, -0.32, 1)))
+
+
+def throat(G, M, y0=-0.244, y1=-0.128, m=None):
+    """Black cloth from inside the mask down into the collar: no bare skin under the chin. Moves between head and chest (part 'throat' of fit.js)."""
+    TG = Skin([(-0.250, 0.068), (-0.190, 0.071), (-0.160, 0.075), (-0.120, 0.079)], [(-0.250, 0.067), (-0.190, 0.071), (-0.160, 0.085), (-0.120, 0.108)], [(0, 0.002)], p=2.0)
+    o = G.board(soften(both([(0, y0), (0.070, y0 + 0.006), (0.135, y0 + 0.024), (0.142, y0 + 0.056), (0.138, y1 - 0.004), (0.060, y1), (0, y1)]), 0.010), 0.0060, m or M.cl, bev=0.0022, seg=2, step=0.0100, dens=0.7, dome=lambda x, y: 0.0007 * math.sin(y * 300 + 2.2 * math.sin(x * 30))); G.wrap(o, lambda v: TG.at(v.x, v.y, v.z - 0.004)); jowl(G, m or M.cl); return o
+
+
+def jowl(G, m):
+    """The same cloth over the jaw and the cheeks, moving with the head: closes the gap between the mask and the shell behind it."""
+    TG = Skin([(-0.180, 0.078), (-0.115, 0.082), (-0.060, 0.087), (-0.025, 0.089)], [(-0.180, 0.092), (-0.115, 0.113), (-0.060, 0.112), (-0.025, 0.110)], [(0, 0.002)], p=2.0)
+    o = G.board(soften(both([(0, -0.172), (0.090, -0.172), (0.165, -0.160), (0.188, -0.130), (0.188, -0.034), (0.110, -0.030), (0.075, -0.078), (0, -0.080)]), 0.008), 0.0045, m, bev=0.0018, seg=2, step=0.0100, dens=0.7, dome=lambda x, y: 0.0005 * math.sin(y * 260 + 2.0 * math.sin(x * 34))); G.wrap(o, lambda v: TG.at(v.x, v.y, v.z - 0.002)); return o
 
 
 def dial(G, mb, rub, sh, y=0.004):
