@@ -373,7 +373,9 @@ function aiLaser(c, b, dt, tgt, face, hurt) {
     else {
       const p = R.way[0];
       const dx = p.x - b.pos.x, dz = p.z - b.pos.z, d = Math.hypot(dx, dz);
-      if (d < 0.45) { R.way.shift(); if (!R.way.length) c.reloc = null; }
+      // three seconds without getting closer = held up by something: he fights from where he got to
+      R.t = (R.t || 0) + dt; if (!(d > (R.near ?? 1e9) - 0.3)) { R.near = d; R.t = 0; }
+      if (d < 0.45 || R.t > 3) { if (R.t > 3) R.way.length = 0; else R.way.shift(); R.t = 0; R.near = undefined; if (!R.way.length) c.reloc = null; }
       b.moveDir = d > 0.01 ? { x: dx / d, z: dz / d, speed: R.calm ? 1.6 : 3.6 } : null;
       b.reactT = Math.max(b.reactT, 0.3);
       b.wantCrouch = false;
@@ -386,6 +388,14 @@ function aiLaser(c, b, dt, tgt, face, hurt) {
       // someone made it onto the roof: plain fight from where he stands (no laser theatre)
       b.wantCrouch = false; c.charge = 0;
       out = undefined;
+    } else if (fighting && b.visible && tgt && T && T.alive !== false && g.time < (c.nextShot || 0)) {
+      // between rounds: he keeps watching you with the dim laser; no lock, no shot
+      b.wantCrouch = false; c.charge = 0;
+      b.reactT = Math.max(b.reactT, 0.25);
+      const tp = T.chestPos ? T.chestPos(_b) : T.pos;
+      c.aim.x = damp(c.aim.x, tp.x + Math.sin(g.time * 1.3) * 2.5, 1.6, dt); c.aim.y = damp(c.aim.y, tp.y, 1.6, dt); c.aim.z = damp(c.aim.z, tp.z + Math.cos(g.time * 1.1) * 2.5, 1.6, dt);
+      laserK = 0.45;
+      out = c.aim;
     } else if (fighting && b.visible && tgt && T && T.alive !== false) {
       b.wantCrouch = false;                                            // stands up over the parapet to shoot
       const tp = T.chestPos ? T.chestPos(_b) : T.pos;
@@ -444,6 +454,7 @@ function aiLaser(c, b, dt, tgt, face, hurt) {
   const L = b.weapon.loaded;
   if (c.lLoaded != null && L < c.lLoaded) {
     c.recentLock = g.time; c.shots = (c.shots || 0) + 1; c.charge = 0;
+    c.nextShot = g.time + rand(14, 18);
     if (!c.reloc && !(T && hdist(T.pos, b.pos) < 14 && T.pos.y > RF - 1.2)) laserStartReloc(c, b, rand(0.5, 0.8));
     laserK = 0;
   }

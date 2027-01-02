@@ -485,7 +485,7 @@ class BossCtl {
     const fighting = COMBAT.has(b.state);
     // shots fired at this perch
     const L = b.weapon.loaded;
-    if (L < this.lastLoaded && fighting) { this.shots++; if (this.shots >= this.shotsPer && !this.reloc) this.startReloc(b, rand(0.4, 0.9)); }
+    if (L < this.lastLoaded && fighting) { this.shots++; this.nextShot = g.time + rand(9, 12); if (this.shots >= this.shotsPer && !this.reloc) this.startReloc(b, rand(0.4, 0.9)); }
     this.lastLoaded = L;
     if (hurt && !this.reloc) this.startReloc(b, 0);
     if (!fighting) {
@@ -500,7 +500,9 @@ class BossCtl {
       else {
         const p = R.way[0];
         const dx = p.x - b.pos.x, dz = p.z - b.pos.z, d = Math.hypot(dx, dz);
-        if (d < 0.45) { R.way.shift(); if (!R.way.length) { this.reloc = null; this.shots = 0; this.shotsPer = Math.random() < 0.55 ? 1 : 2; } }
+        // three seconds without getting closer = something on the roof in his way: he fights from where he got to (walking he never shoots)
+        R.t = (R.t || 0) + dt; if (!(d > (R.near ?? 1e9) - 0.3)) { R.near = d; R.t = 0; }
+        if (d < 0.45 || R.t > 3) { if (R.t > 3) R.way.length = 0; else R.way.shift(); R.t = 0; R.near = undefined; if (!R.way.length) { this.reloc = null; this.shots = 0; this.shotsPer = Math.random() < 0.55 ? 1 : 2; } }
         b.moveDir = d > 0.01 ? { x: dx / d, z: dz / d, speed: R.calm ? 1.6 : 3.4 } : null;
         b.reactT = Math.max(b.reactT, 0.3);                    // no shooting on the move
         b.wantCrouch = false;
@@ -522,6 +524,9 @@ class BossCtl {
       const dx = cx - b.pos.x, dz = cz - b.pos.z, d = Math.hypot(dx, dz) || 1;
       b.moveDir = { x: dx / d, z: dz / d, speed: 2 };
     }
+    // a marksman's pace: he takes his time before the next round (someone up on the roof beside him is a plain fight)
+    const T = b.target;
+    if (g.time < (this.nextShot || 0) && !(T && T.pos.y > ROOF_Y - 1.2 && Math.hypot(T.pos.x - b.pos.x, T.pos.z - b.pos.z) < 14)) b.reactT = Math.max(b.reactT, 0.25);
     this.glint(b, g, fighting, dt);
     return out;
   }
