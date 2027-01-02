@@ -1,5 +1,6 @@
 import { earn } from './econ-funds.js';
 import './wheel.js';   // ホイールの向きを反転: must stay the first import
+import './ui/modal-guard.js';   // 窓を開いた直後の外側クリックを無視
 import { kitShot, kitStop } from './boss-kit.js';
 import { rankedStart, rankedEnd } from './ranked.js';   // ランクマッチ
 import './light-loop.js';   // lamps that add nothing cost nothing: must run before anything reads the light shader
