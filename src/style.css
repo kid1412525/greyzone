@@ -19,6 +19,8 @@ body.gz-tm-open #loading > * { visibility: hidden; }   /* the title is up: nothi
 .l-tip span { animation: l-tip 0.5s ease-out; }
 @keyframes l-tip { from { opacity: 0; } }
 #loading .err { color: #c9483b; text-align: center; }
+#loading .err p { color: #bdbbb6; font-size: 13px; }
+#loading .err button { min-height: 40px; padding: 0 22px; font: 600 15px sans-serif; color: #17130a; background: #d9c090; border: 1px solid #f2e2bd; cursor: pointer; }
 
 /* ---------- pause ---------- */
 #pause { position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center; background: rgba(5,6,5,0.62); backdrop-filter: blur(3px); font-family: var(--hud-font); color: #d6d5c8; }

@@ -1,0 +1,21 @@
+/* 出撃の読み込み画面（黒・金・白）。#loading の中だけ。 */
+#loading .l-card { display: flex; gap: 18px; align-items: center; width: min(560px, 90vw); margin-bottom: 22px; padding: 12px; border: 1px solid rgba(217, 192, 144, .36); background: rgba(14, 14, 16, .93); text-align: left; }
+#loading .l-map { flex: none; width: 168px; max-height: 168px; overflow: hidden; }
+#loading .l-map svg { display: block; width: 100%; height: auto; max-height: 168px; }
+#loading .l-what b { display: block; font-size: 20px; color: #f6f5f2; letter-spacing: .08em; }
+#loading .l-what span { display: block; margin-top: 4px; font-size: 13px; color: #d9c090; }
+#loading .l-what p { margin: 10px 0 0; font-size: 13px; line-height: 1.6; color: #bdbbb6; }
+#loading .l-ask { width: min(560px, 90vw); margin-top: 16px; padding: 16px 20px; border: 1px solid #d9c090; background: #0e0e10; color: #f6f5f2; text-align: center; }
+#loading .l-ask h3 { margin: 0 0 10px; font-size: 18px; letter-spacing: .1em; color: #f2e2bd; }
+#loading .l-ask p { margin: 6px 0; font-size: 14px; line-height: 1.6; }
+#loading .l-ask .l-dim { font-size: 13px; color: #bdbbb6; }
+#loading .l-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; }
+#loading .l-keys kbd { margin-right: 6px; padding: 2px 7px; border: 1px solid rgba(255, 255, 255, .36); font: 600 12px monospace; color: #f2e2bd; }
+#loading .l-btns { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+#loading .l-btns button { min-height: 40px; padding: 0 22px; font: 600 15px sans-serif; color: #f6f5f2; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .36); cursor: pointer; }
+#loading .l-btns button.l-main { color: #17130a; background: #d9c090; border-color: #f2e2bd; }
+#loading .l-btns button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#loading .l-btns button[hidden] { display: none; }
+/* 問いを出している間は、動く線・段階名・豆知識を隠す */
+#loading.l-asking > .l-bar, #loading.l-asking > .l-msg, #loading.l-asking > .l-tip { display: none; }
+@media (max-height: 700px) { #loading .l-card { margin-bottom: 8px; } #loading .l-map, #loading .l-map svg { width: 120px; max-height: 120px; } }

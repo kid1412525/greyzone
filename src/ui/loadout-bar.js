@@ -6,9 +6,11 @@
 // Logic in src/loadouts.js. Hooked from InventoryUI (loadoutBarHTML / handleLoadoutBarClick).
 // ============================================================
 import { ITEMS } from '../items.js';
-import { SLOT_LABEL } from '../inventory.js';
+import { SLOT_LABEL, Profile } from '../inventory.js';
 import { MAX_LOADOUTS, ensureLoadouts, saveLoadout, renameLoadout, deleteLoadout, applyLoadout, buyKey, slotKey, supplyKey, loadoutMatches, loadoutSummary } from '../loadouts.js';
 import { KITS } from '../kits.js';
+import { budgetPlans, budgetLoadout } from '../budget-kit.js';
+import { ensureTraders } from '../traders.js';
 import { playerLevel } from '../progress.js';
 import { toast, uiConfirm, fmt, esc } from './inventory-ui.js';
 import { lock, unlock, commit, moneyRows, mailNote, supplyDialog, repairDialog } from './restock-ui.js';
@@ -31,6 +33,9 @@ export function loadoutBarHTML(ui, { tools = true } = {}) {
       <button class="gz-lo-btn" data-lo-new ${list.length >= MAX_LOADOUTS ? 'disabled title="上限 — 管理から上書きできる"' : 'title="現在の装備をセットとして保存"'}>＋保存</button>
       <button class="gz-lo-btn" data-lo-manage title="名前変更・上書き・削除">管理</button></div>
     <div class="gz-lo-chips">${chips || '<span class="gz-lo-none">今の装備を保存してワンクリックで再現</span>'}</div>
+    <div class="gz-lo-h gz-kit-h"><b>予算で装備</b><em>BUDGET</em>
+      <button class="gz-lo-btn${ui._budOpen ? ' gz-on' : ''}" data-bud-toggle title="予算に収まる装備一式を選んで購入・装備">${ui._budOpen ? '閉じる' : '開く'}</button></div>
+    ${ui._budOpen ? budgetListHTML(ui) : ''}
     <div class="gz-lo-h gz-kit-h"><b>装備チケット</b><em>READY-MADE KITS ${KITS.length}</em>
       <button class="gz-lo-btn${ui._kitOpen ? ' gz-on' : ''}" data-kit-toggle title="既製の装備一式をワンクリックで購入・装備">${ui._kitOpen ? '閉じる' : '開く'}</button></div>
     ${ui._kitOpen ? kitListHTML(ui) : ''}
@@ -70,12 +75,28 @@ function kitListHTML(ui) {
   return `<div class="gz-kit-list">${rows}<div class="gz-kit-note">倉庫にある物は無料。不足分のみ購入（取引所のレベル・信頼度の制限あり）</div></div>`;
 }
 
+function budgetListHTML(ui) {
+  const p = ui.profile;
+  const rows = budgetPlans(p).map(({ budget, lo, price }) => {
+    const head = `予算 ₵ ${fmt(budget)}`;
+    if (!lo) return `<button class="gz-kit-row gz-locked" disabled><span class="gz-kit-m"><b>${head}</b><small>いまのレベル・取引先で揃う構成がない</small></span></button>`;
+    const sm = loadoutSummary(lo), on = loadoutMatches(p, lo), plan = on ? null : applyLoadout(p, lo, { dry: true });
+    const short = plan?.skipped.some((s) => s.why === '資金不足');
+    return `<button class="gz-kit-row${on ? ' gz-on' : ''}${short ? ' gz-locked' : ''}" ${short ? 'disabled' : `data-bud-apply="${esc(lo.id)}"`} title="${esc(`${lo.set}\n${sm.gear}\n${sm.supplies}`)}">
+      <span class="gz-kit-m"><b>${head}</b><small>${esc(lo.set)}（一式 ₵ ${fmt(price)}）</small><small>${esc(sm.gear)}</small></span>
+      <span class="gz-kit-r"><i>支払い</i><b>${on ? '装備中' : short ? '資金不足' : `₵ ${fmt(plan.cost)}`}</b></span></button>`;
+  }).join('');
+  return `<div class="gz-kit-list">${rows}<div class="gz-kit-note">倉庫にある物は無料。支払いは確認の画面で確かめてから</div></div>`;
+}
+
 /** Root click delegation. Returns true when handled. */
 export function handleLoadoutBarClick(e, ui) {
-  const t = e.target.closest('[data-rs], [data-lo-apply], [data-lo-new], [data-lo-manage], [data-kit-apply], [data-kit-toggle]');
+  const t = e.target.closest('[data-rs], [data-lo-apply], [data-lo-new], [data-lo-manage], [data-kit-apply], [data-kit-toggle], [data-bud-apply], [data-bud-toggle]');
   if (!t || t.disabled || !ui.root.contains(t)) return false;
   if (t.dataset.rs) handleRestock(ui, t.dataset.rs);
   else if (t.dataset.kitApply) applyPreset(ui, t.dataset.kitApply);
+  else if (t.dataset.budApply) applyPreset(ui, t.dataset.budApply);
+  else if (t.hasAttribute('data-bud-toggle')) { ui._budOpen = !ui._budOpen; ui.changed(); }
   else if (t.hasAttribute('data-kit-toggle')) { ui._kitOpen = !ui._kitOpen; ui.changed(); }
   else if (t.dataset.loApply) applyPreset(ui, t.dataset.loApply);
   else if (t.hasAttribute('data-lo-new')) openManager(ui, true);
@@ -92,7 +113,7 @@ export function handleRestock(host, kind) {
 
 /** Plan → (confirm if anything must be bought / can't be had) → apply. */
 export async function applyPreset(ui, id) {
-  const p = ui.profile, lo = (id === 'last' ? p.lastLoadout : ensureLoadouts(p).find((l) => l.id === id)) || KITS.find((k) => k.id === id);
+  const p = ui.profile, lo = (id === 'last' ? p.lastLoadout : ensureLoadouts(p).find((l) => l.id === id)) || KITS.find((k) => k.id === id) || budgetLoadout(p, id);
   if (!lo) return false;
   if (loadoutMatches(p, lo)) { toast(`「${lo.name}」を装備済み`, 'info'); return true; }
   if (!lock()) return false;      // one purchase dialog at a time, wherever it was opened from
@@ -102,9 +123,9 @@ export async function applyPreset(ui, id) {
 async function askAndApply(ui, p, lo) {
   const plan = applyLoadout(p, lo, { dry: true }), no = new Set();      // no: what the player ticks off
   {      // always asked: each piece can be left off
-    const isKit = KITS.includes(lo);
+    const isKit = KITS.includes(lo), isBud = lo.id.startsWith('budget_');
     const ask = uiConfirm(`「${lo.name}」を装備しますか？`, {
-      title: isKit ? '装備チケットの使用' : '装備セットの適用', titleEn: isKit ? 'READY-MADE KIT' : 'APPLY LOADOUT',
+      title: isKit ? '装備チケットの使用' : isBud ? '予算で装備' : '装備セットの適用', titleEn: isKit ? 'READY-MADE KIT' : isBud ? 'BUDGET KIT' : 'APPLY LOADOUT',
       ok: plan.cost ? `購入して装備 ₵ ${fmt(plan.cost)}` : '装備する',
       sub: ' ',
     });
@@ -120,7 +141,12 @@ async function askAndApply(ui, p, lo) {
     if (last.cost > shown) { toast('内容が変わったので中止した。もう一度確認してほしい', 'warn'); return false; }
     if (full(last)) { toast('倉庫が満杯なので購入しなかった', 'warn'); return false; }
   }
+  const before = JSON.stringify(p.toJSON());
   const r = applyLoadout(p, lo, { no });
+  if (!r.error && p.save && !p.save()) {      // 保存できなければ、買わなかったことにする（読み直した時とずれると増減になる）
+    restore(p, before); ui.changed();
+    toast('保存できなかったので、購入と装備を取り消した', 'bad'); return false;
+  }
   if (r.error) { toast('装備セットの適用に失敗 — 元の状態に戻した', 'bad'); ui.changed(); return false; }
   ui.sfx(r.cost ? 'buy' : 'zip');
   toast(`「${lo.name}」を装備${r.cost ? `  購入 −₵ ${fmt(r.cost)}` : ''}`, 'good');
@@ -129,6 +155,12 @@ async function askAndApply(ui, p, lo) {
   if (r.toMail) toast(`倉庫が満杯 — ${r.toMail}点を拠点の受取箱へ送った`, 'warn');
   commit(ui);
   return true;
+}
+
+function restore(p, snap) {
+  const old = Profile.fromJSON(JSON.parse(snap));
+  for (const k of Object.keys(old)) if (k !== 'loadouts') p[k] = old[k];
+  ensureTraders(p);
 }
 
 /** 倉庫に入り切らない時は、お金を払わない（持っていた物を受取箱へ逃がすだけなら、これまで通り）。 */

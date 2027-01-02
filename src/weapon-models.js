@@ -125,15 +125,20 @@ export function preloadWeaponModels() {
   if (typeof window === 'undefined') return (pending = Promise.resolve());
   gltf();
   const files = [...[...GLB_KINDS, ...MOD_GLB_NAMES.map((k) => 'mod:' + k), ...MELEE_GLB_KINDS.map((k) => 'melee:' + k)].map((k) => [k, file(k) + (two(k) ? '_lo' : '')]), ['arm', ARM_FILE]];
-  pending = Promise.all(files.map(([k, f]) => loader.loadAsync(`${base()}models/${f}.glb`)
+  pending = Promise.all(files.filter(([k]) => !cache.has(k)).map(([k, f]) => loader.loadAsync(`${base()}models/${f}.glb`)
     .then((g) => { ready(g.scene, k); g.scene.userData.light = two(k); cache.set(k, g.scene); })
     .catch((e) => console.warn('[weapon-models] fallback to procedural for', k, e?.message || e))))
     .then(() => {
       gen++;
+      missing = files.filter(([k]) => !cache.has(k)).length;
       window.dispatchEvent(new CustomEvent(WEAPON_MODELS_EVENT, { detail: [...cache.keys()] }));
     });
   return pending;
 }
+let missing = 0;
+/** 取れなかったモデルの数と、その分だけの取り直し。 */
+export const weaponModelsMissing = () => missing;
+export function retryWeaponModels() { if (missing) { pending = null; missing = 0; } return preloadWeaponModels(); }
 
 /** Cached glTF scene for a gun kind, or null while loading / on failure (use the procedural model). near: the full version, if it is here (otherwise it is fetched and the light one returned: scene.userData.light). */
 export function getWeaponGLB(kind, near = false) { return pick(kind, near) || pick(ALIAS[kind], near); }

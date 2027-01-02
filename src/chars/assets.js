@@ -34,6 +34,9 @@ export function loadChars() {
   return (pending ||= (async () => { const J = await grab('chars.json', 'json'), files = [...new Set(Object.values(J.parts).map((p) => p.f)), 'clips'].filter((f) => !LATER.has(f)); await Promise.all(files.map(async (f) => DATA.bin.set(f, await grab(f + '.bin', 'arrayBuffer')))); DATA.bin.set('folds', await grab('folds.bin', 'arrayBuffer').catch(() => null)); DATA.J = J; DATA.ready = true; window.dispatchEvent(new Event('gz-chars')); return DATA; })().catch((e) => { DATA.failed = true; console.warn('[chars]', e?.message || e); return DATA; }));
 }
 
+export const charsFailed = () => !!DATA.failed;
+export function retryChars() { if (DATA.failed) { pending = null; DATA.failed = false; } return loadChars(); }
+
 // ---------------------------------------------------------------- parts
 const decoded = new Map();
 /** Geometry arrays of a part level (0 near … 2 far). A level can have a file of its own (`f`): until that is there the next coarser one is used. */

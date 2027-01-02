@@ -192,12 +192,19 @@ const loads = {};
 export const propPack = (p) => loads[p] || null;
 /** Resolves when every pack has arrived or failed. */
 export const propsReady = () => Promise.all(Object.values(loads));
+const lost = new Set();
+export const propsMissing = () => lost.size;
+/** 取れなかったまとまりだけを取り直す。 */
+export function retryProps() {
+  const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  for (const p of [...lost]) { lost.delete(p); loads[p] = L.loadAsync(ROOT + p + '.glb').then((g) => { register(p, g.scene); gen++; }).catch((e) => { lost.add(p); console.warn('[props]', p, e?.message || e); }); }
+}
 /** Start loading every pack (idempotent; called once from main.js). */
 export function preloadProps(q) {
   if (started || !propsWanted(q)) return;
   started = true;
   const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  for (const p of PACKS) loads[p] = L.loadAsync(ROOT + p + '.glb').then((g) => { register(p, g.scene); gen++; }).catch((e) => console.warn('[props] keeping the built-in look for', p, e?.message || e));
+  for (const p of PACKS) loads[p] = L.loadAsync(ROOT + p + '.glb').then((g) => { register(p, g.scene); gen++; }).catch((e) => { lost.add(p); console.warn('[props] keeping the built-in look for', p, e?.message || e); });
 }
 
 /** Parts of a model: Map(part → { lods, pivot }) or null while it isn't there. */

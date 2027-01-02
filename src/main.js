@@ -411,17 +411,28 @@ class Game {
   /** Full screen for the sortie: asked at the press of the button and once more when the raid begins (tab-guard.js keeps the wish when the browser refuses). */
   wantFullscreen() { if (prefs.autoFullscreen && !(touchMode && fullscreenBroken()) && !document.fullscreenElement && !new URLSearchParams(location.search).has('test')) enterFullscreen(); }
   needMap(mapId) { if ((this.world.mapId || 'outskirts') !== mapId || this.world.propGen !== propGen()) this.loadMap(mapId); }
-  /** Before every sortie, behind the cover: fetch what the map, the guns and the people need, build the map, wait for its surfaces. 25 s at most (slow line: the rest changes over later, as before). Call uncover() once the raid runs. */
-  async prepareRaid(mapId) {
-    cover('区域データを構築中…'); showTips(mapId); const end = performance.now() + 25000;
-    try {
-      preloadProps(this.quality); this.fetchGear();
-      await within(Promise.all([awaitMap(mapId, 25000), preloadWeaponModels(), propsReady(), loadChars()]), end);
-      this.needMap(mapId); await within(wholeReady(), end);
-      if (!(await quiet(end))) console.warn('[ready] started before every file had arrived');
-    } catch (e) { console.error('[ready]', e); }
+  /** Before every sortie, behind the cover: fetch what the map, the guns and the people need, build the map, wait for its surfaces. 25 s at most (slow line: the rest changes over later, as before). Call uncover() once the raid runs.
+   *  check: 出撃画面からの時。行き先の表示、読み込み失敗の再試行、操作の確認を出す (ui/load-screen.js)。 */
+  async prepareRaid(mapId, { check = false, gear = true } = {}) {
+    cover('区域データを構築中…'); showTips(mapId);
+    const screen = check ? await import('./ui/load-screen.js').catch((e) => console.warn('[load-screen]', e)) : null;
+    try { screen?.showInfo(this, mapId, { gear }); } catch (e) { console.warn('[load-screen]', e); }
+    for (;;) {
+      const end = performance.now() + 25000; let timely = false;
+      try {
+        preloadProps(this.quality); this.fetchGear(); note('素材を読み込み中…');
+        await within(Promise.all([awaitMap(mapId, 25000), preloadWeaponModels(), propsReady(), loadChars()]), end);
+        note('区域を組み立て中…'); await new Promise((r) => setTimeout(r, 30));
+        this.needMap(mapId); await within(wholeReady(), end);
+        if (!(timely = await quiet(end))) console.warn('[ready] started before every file had arrived');
+      } catch (e) { console.error('[ready]', e); }
+      const why = screen?.problem(timely);
+      if (!why || !(await screen.askRetry(why))) break;
+      cover('もう一度読み込み中…'); await within(screen.retry(), performance.now() + 25000);
+    }
+    await screen?.controlCheck(this);
   }
-  async uncover() { if (this.state === 'raid') this.settling = { yaw: 0, gaps: [], n: 0, hold: true };      // nothing is drawn and no time passes until the card is ready
+  async uncover() { this.lockCheck = false; if (this.state !== 'raid') this.input.exitLock(); if (this.state === 'raid') this.settling = { yaw: 0, gaps: [], n: 0, hold: true };      // nothing is drawn and no time passes until the card is ready
     await within(wholeReady(), performance.now() + 1500); try { await this.settle(); } catch (e) { console.error('[settle]', e); } finally { this.settling = null; } hideTips(); return uncover(); }
   /** Behind the cover, before the clock runs: everything the card has to do for the first time. The first look around used to build its programs and send its pictures one by one, a jolt for each. So: all programs of the map at once, one turn of the camera, then wait until the frames come evenly. 25 s at most. */
   async settle() {
@@ -697,7 +708,7 @@ class Game {
   onLockChange(locked) {
     const pause = document.getElementById('pause');
     if (this.photo?.active) return;   // フォトモード: pointer lock released on purpose
-    if (locked && this.state === 'menu' && !document.body.classList.contains('h3d-walk')) { this.input.exitLock(); return; }   // a lock asked for just before the raid ended arrives late: the result screen needs the cursor
+    if (locked && this.state === 'menu' && !this.lockCheck && !document.body.classList.contains('h3d-walk')) { this.input.exitLock(); return; }   // a lock asked for just before the raid ended arrives late: the result screen needs the cursor
     if (locked) { pause.classList.remove('show'); this.showResumeHint(false); this.lockGraceUntil = 0; return; }
     if (this.state !== 'raid' || this.forceControls) return;
     if (this.inv.isOpen) {   // Chrome swallows the Esc that releases the mouse: pass it on, so one press closes the inventory (menu / selection first)
@@ -1187,7 +1198,11 @@ function boot() {
   } catch (e) {
     console.error(e);
     const l = document.getElementById('loading');
-    if (l) l.innerHTML = `<div class="err">起動に失敗しました<br><small>${String(e.message || e)}</small></div>`;
+    if (l) {      // 原因の案内と、やり直し。文は textContent で入れる（エラーの中身をそのまま HTML にしない）
+      l.innerHTML = '<div class="err">起動に失敗しました<br><small></small><p>回線を確認して、もう一度読み込んでください。直らない場合は、ブラウザが WebGL を使えるか確認してください。</p><button type="button">もう一度読み込む</button></div>';
+      l.querySelector('small').textContent = String(e.message || e);
+      l.querySelector('button').addEventListener('click', () => location.reload());
+    }
   }
 }
 // let the loading screen paint first
