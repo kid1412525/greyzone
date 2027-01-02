@@ -9,7 +9,7 @@ import { SKINS } from './skins.js';
 import { mailPush } from './base.js';
 import { spend } from './econ-funds.js';
 import { MASTER_LIVE } from './master-flag.js';
-import { MASTER_FORGE } from './master-parts.js';   // 羅刹・白虹・宵闇の専用品の製作（値段はそこだけに書く）
+import { MASTER_FORGE, CRAFT_COST } from './master-parts.js';   // 羅刹・白虹・宵闇の専用品の製作（値段はそこだけに書く）
 
 /** Relics of the bosses (any of them counts as 遺品). */
 export const RELICS = ['l_cmdkey', 'l_optic', 'l_kongo', 'l_kuroshio', 'l_yamanari', 'l_suzuran', 'l_orihime', 'l_sekimori', 'l_fuka', 'l_mogura', 'l_tobi', 'l_nowaki', 'l_hakuen', 'l_kumabachi', 'l_shiranui', 'l_tenbin', 'l_rashin', 'l_yako', 'l_raicho'];
@@ -18,7 +18,7 @@ export const FORGE = [
   { id: 'f_rasetsu', item: 'w_rasetsu', need: [['w_kongo', 1], ['l_kongo', 1], ['l_bossmedal', 4]] },
   { id: 'f_hakko', item: 'w_hakko', need: [['w_hisame', 1], ['l_optic', 1], ['l_bossmedal', 4]] },
   { id: 'f_yoiyami', item: 'w_yoiyami', need: [['w_oboro', 1], ['l_cmdkey', 1], ['l_bossmedal', 4]] },
-  { id: 'f_kbmag', part: 'md_kb_mag', cost: 150000, need: [['l_kumabachi', 2], ['l_bossmedal', 5]] },
+  { id: 'f_kbmag', part: 'md_kb_mag', cost: CRAFT_COST.md_kb_mag, need: [['l_kumabachi', 2], ['l_bossmedal', 5]] },
   ...(MASTER_LIVE ? MASTER_FORGE : []),
   { id: 'f_s_rasetsu', skin: 'r_rasetsu', need: [['l_bossmedal', 2], ['relic', 2]] },
   { id: 'f_s_hakko', skin: 'r_hakko', need: [['l_bossmedal', 2], ['relic', 2]] },

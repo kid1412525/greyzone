@@ -2,21 +2,21 @@
 import { ITEMS } from './items.js';
 import { newItem, defaultAmmo, SLOTS } from './inventory.js';
 import { MASTER, isMasterLive } from './master-custom.js';
-import { masterState, wstats } from './mods.js';
+import { masterState, wstats, isSignature } from './mods.js';
 import { weaponId } from './weapon-stats.js';
 import { shopPrice, refPrice } from './economy.js';
+import { CRAFT_COST } from './master-parts.js';
 
-/** 店で買えない品（討伐工房・討伐の専用品）の保険上の値段。製作費の決定 90万に合わせる */
-export const CRAFT_BASIS = 900000;
-export const MASTER_FEE = 0.2, MASTER_DELAY = 2;   // 保険料20%・2出撃後（返還率は通常の保険と同じ 40〜50%）
+export const MASTER_FEE = 0.2, MASTER_CHANCE = 0.65, MASTER_DELAY = 2;   // 保険料20%・返還65%・2出撃後
 
 export const isMasterGun = (it) => isMasterLive() && !!it?.mods && ITEMS[it.id]?.type === 'weapon' && masterState(it).done;
 
-/** 保険の基準額 = 銃と必須の専用品の店頭価格（非売品は CRAFT_BASIS）＋ほかの部品の基準価値。M7 は 378万 */
+/** 保険の基準額 = 作り直しにかかる現金。専用品は店頭価格か討伐工房の製作費、ほかの部品は基準価値。
+ *  非売の銃（羅刹・白虹・宵闇）は素材だけで作るので0。製作の無い非売品（M7・天穹の銃身）は基準価値 */
 export function masterBasis(it) {
-  const need = MASTER[weaponId(it)]?.need || {}, paid = (id) => shopPrice(id) ?? CRAFT_BASIS;
-  let v = paid(weaponId(it));
-  for (const [slot, m] of Object.entries(it.mods || {})) if (m) v += need[slot] === m.id ? paid(m.id) : refPrice(m.id);
+  const cost = (id) => shopPrice(id) ?? CRAFT_COST[id] ?? (ITEMS[id].type === 'weapon' ? 0 : refPrice(id));
+  let v = cost(weaponId(it));
+  for (const m of Object.values(it.mods || {})) if (m) v += isSignature(ITEMS[m.id]) ? cost(m.id) : refPrice(m.id);
   return v;
 }
 

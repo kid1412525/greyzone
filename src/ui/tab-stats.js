@@ -10,6 +10,7 @@ import { sellOffer } from '../traders.js';
 import { units, carried, estimate, replaceCost } from '../raid-ledger.js';
 import { showBy } from '../sinks.js';
 import { ensureIns, insTerms } from '../insurance.js';
+import { MASTER_CHANCE } from '../master-loot.js';
 import { deserializeItem } from '../inventory.js';
 import { usedCells } from '../stash-box.js';
 import { prefs, setPref } from '../settings.js';
@@ -31,7 +32,7 @@ export function raidSums(game) {
   const ins = ensureIns(P), late = replaceCost(ins.claims.filter((c) => (c.left | 0) <= 1).map((c) => deserializeItem(c.item)).filter(Boolean));   // 今回の出撃の終わりに届く保険の品
   const E = estimate({ start, startUids: own, items: now, safeItems, costs: P.econ?.pend || {}, show: showFee, late, lose: !issued }), S = E.out;
   let back = 0;   // 倒れた場合に保険で戻る品の平均額（届くまでは純益に入れない）
-  if (ins.policy) { const have = new Set(); each(safeItems, (it) => have.add(it.uid)); const chance = insTerms(P).chance; for (const e of ins.policy.items) if (!have.has(e.uid)) { const it = deserializeItem(e.snap); if (it) back += replaceCost([it]) * chance; } }
+  if (ins.policy) { const have = new Set(); each(safeItems, (it) => have.add(it.uid)); const chance = insTerms(P).chance; for (const e of ins.policy.items) if (!have.has(e.uid)) { const it = deserializeItem(e.snap); if (it) back += replaceCost([it]) * (e.master ? MASTER_CHANCE : chance); } }
   let cap = 0, used = 0; for (const g of [P.equip.backpack?.grid, P.equip.rig?.grid, P.pockets, P.secure]) if (g) { const c = g.pockets?.reduce?.((a, q) => a + (q.w * q.h || 0), 0) || g.parts?.reduce?.((a, q) => a + (q.w * q.h || 0), 0) || g.w * g.h; cap += c; used += usedCells(g); }
   const slow = ['armor', 'backpack', 'helmet', 'rig'].reduce((a, s) => { const it = P.equip[s]; if (!it || (s === 'rig' && (!ITEMS[it.id].armorClass || P.equip.armor))) return a; return a + (ITEMS[it.id].speed || 0); }, 0);
   return { ...S, dead: E.dead, back: Math.round(back), total: S.found + S.big + S.cash, safe, cash, top, cap, free: Math.max(0, cap - used), slow };
