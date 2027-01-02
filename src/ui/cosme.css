@@ -12,6 +12,6 @@
 .gz-plate em { font-style: normal; font-size: 10px; opacity: .85; }
 .h-plate { position: absolute; left: 26px; bottom: 206px; pointer-events: none; }
 .h-kc { display: none; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.h-kc.on { display: block; }
+.h-kc.on { display: block; position: absolute; right: 100%; bottom: 0; margin-right: 14px; white-space: nowrap; }  /* 上に積むと投擲物の表示と重なる */
 .h-kc em { font-style: normal; font-size: 11px; color: #d9a441; margin-right: 6px; }
 .h-kc b { display: inline-block; padding: 1px 8px; background: rgba(0, 0, 0, .65); border: 1px solid #6a5a30; color: #ffcf5c; font-size: 16px; letter-spacing: .14em; }
