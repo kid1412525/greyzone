@@ -7,7 +7,7 @@ import { DECOR_BY_ID, DECOR_SLOTS } from '../hideout-decor.js';
 import { FORGE, forgeState, forge, nameOf, needName, have } from '../boss-forge.js';
 import { itemIcon } from './icons.js';
 import { ICON as DECOR_ICON } from './decor-ui.js';
-import { esc, toast, uiConfirm } from './inventory-ui.js';
+import { esc, toast, uiConfirm, BIG_SPEND, isRare } from './inventory-ui.js';
 
 const GROUPS = [['part', '専用パーツ', 'PARTS', '完成品は受取ボックスに届く · 何度でも作れる'], ['item', '専用武器', 'WEAPONS', '完成品は受取ボックスに届く · 同じ塗装も使えるようになる'], ['skin', '専用の塗装', 'FINISHES', 'すべての銃に塗れる'], ['decor', '拠点の飾り', 'HIDEOUT', '作ると拠点に置かれる']];
 const pic = (r) => (r.part ? `<i class="gun">${itemIcon({ id: r.part })}</i>` : r.item ? `<i class="gun">${itemIcon({ id: r.item, skin: ITEMS[r.item].skin })}</i>` : r.skin ? `<i class="sw" style="background-image:url(${skinSwatch(r.skin)})"></i>` : `<i class="de">${DECOR_ICON?.[r.decor] || ''}</i>`);
@@ -32,7 +32,7 @@ export function openForge(game, hideout = game?.hideout) {
   w.addEventListener('click', async (e) => {
     e.stopPropagation(); if (e.target === w || e.target.closest('[data-a="close"]')) { close(); return; }
     const b = e.target.closest('[data-fg]'); if (!b) return; const r = FORGE.find((x) => x.id === b.dataset.fg);
-    if (!await uiConfirm(`「${nameOf(r)}」を製作しますか？`, { title: '討伐工房', titleEn: 'BOSS FORGE', ok: '製作する', sub: `${r.cost ? `製作費 ₵${r.cost.toLocaleString('ja-JP')}。` : ''}使う物：${r.need.map(([id, n]) => `${needName(id)} ×${n}`).join('、')}${r.need.some(([id]) => id === 'relic') ? '（どれでもよい遺品は、製作で指定されない物を先に、安い順に使う）' : ''}` })) return;
+    if (!await uiConfirm(`「${nameOf(r)}」を製作しますか？`, { title: '討伐工房', titleEn: 'BOSS FORGE', ok: '製作する', safe: (r.cost || 0) >= BIG_SPEND || r.need.some(([id]) => id === 'relic' || isRare(id)), sub: `${r.cost ? `製作費 ₵${r.cost.toLocaleString('ja-JP')}。` : ''}使う物：${r.need.map(([id, n]) => `${needName(id)} ×${n}`).join('、')}${r.need.some(([id]) => id === 'relic') ? '（どれでもよい遺品は、製作で指定されない物を先に、安い順に使う）' : ''}` })) return;
     const o = forge(p, r.id); if (!o.ok) { toast(o.why, 'warn'); return; }
     hideout?.sfx?.('buy'); toast(r.item || r.part ? `「${nameOf(r)}」が完成した — 受取ボックスに届いている` : `「${nameOf(r)}」が完成した`, 'good'); hideout?.onInvChange?.(); draw();
   });

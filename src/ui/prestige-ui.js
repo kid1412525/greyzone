@@ -3,7 +3,7 @@ import { PRESTIGE, LIMITED, OUTFITS, HALL, ownedPrestige, buyPrestige, useLook, 
 import { fundsWarning, warningText } from '../sinks.js';
 import { tintArms } from '../arm-rig.js';
 import { equipTitle, currentTitle } from '../achievements.js';
-import { uiConfirm, toast } from './inventory-ui.js';
+import { uiConfirm, toast, BIG_SPEND } from './inventory-ui.js';
 import { openPrestige3D } from './prestige-3d.js';
 import { mountCosme } from './cosme-ui.js';
 
@@ -37,7 +37,7 @@ export function mountPrestige(host, hideout) {
     if (u) { useLook(p, u.dataset.key, u.dataset.use || null); tintArms(outfitColor(p)); p.save(); render(); }
     const v3 = e.target.closest('[data-view3d]');
     if (v3) { openPrestige3D(v3.dataset.view3d, PRESTIGE.find((x) => x.id === v3.dataset.view3d).name); return; }
-    const ask = (msg, price) => { const w = fundsWarning(p, price); return uiConfirm(msg, { title: '購入確認', titleEn: 'PURCHASE', ok: '購入 / BUY', sub: w ? warningText(w) : '', danger: !!w, safe: !!w }); };
+    const ask = (msg, price) => { const w = fundsWarning(p, price); return uiConfirm(msg, { title: '購入確認', titleEn: 'PURCHASE', ok: '購入 / BUY', sub: w ? warningText(w) : '', danger: !!w, safe: !!w || price >= BIG_SPEND }); };
     if (e.target.closest('[data-donate]')) {
       if (!(await ask(`復興事業に ${yen(DONATE_UNIT)} を出資しますか？（戻らない）`, DONATE_UNIT))) return;
       if (donate(p)) { p.save(); toast('復興事業に出資した', 'good'); hideout.onInvChange(); render(); }

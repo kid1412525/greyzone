@@ -7,7 +7,7 @@
 // the item; owned items can be placed / removed freely. Cosmetic only.
 // ============================================================
 import { DECOR, DECOR_CATS, DECOR_SLOTS, DECOR_BY_ID, ensureDecor, decorOwned, decorIsOn, decorLockLv, buyDecor, equipDecor, unequipDecor } from '../hideout-decor.js';
-import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
+import { fmt, esc, toast, uiConfirm, BIG_SPEND } from './inventory-ui.js';
 import './decor-ui.css';
 
 // ------------------------------------------------------------ icons (inline SVG, 48×48)
@@ -119,7 +119,7 @@ export function mountDecor(host, h) {
       if (h.decorSel !== d.id) select(d.id);
       asking = true;
       let ok = false;
-      try { ok = await uiConfirm(`「${d.name}」を購入しますか？`, { title: '模様替え', titleEn: 'DECOR', ok: `購入 ₵ ${fmt(d.price)}`, sub: `${DECOR_SLOTS[d.slot]?.jp || ''}に配置される。見た目だけの変更で、能力への効果はない。` }); } finally { asking = false; }
+      try { ok = await uiConfirm(`「${d.name}」を購入しますか？`, { title: '模様替え', titleEn: 'DECOR', ok: `購入 ₵ ${fmt(d.price)}`, safe: d.price >= BIG_SPEND, sub: `${DECOR_SLOTS[d.slot]?.jp || ''}に配置される。見た目だけの変更で、能力への効果はない。` }); } finally { asking = false; }
       if (!ok || !host.isConnected) return;
       const r = buyDecor(p, d.id);
       if (!r.ok) { toast(r.why, 'warn'); h.sfx('uiClick'); render(); return; }

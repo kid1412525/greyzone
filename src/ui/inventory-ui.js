@@ -96,6 +96,10 @@ export function toast(msg, kind = 'info') {
 
 const marksOf = (it) => ({ ...(it.fav ? { fav: true } : {}), ...(it.locked ? { locked: true } : {}) });   // 分けた山にも印を引き継ぐ
 
+/** 高額な出資・希少品を渡す交換の線。ここから上は確認窓の初めの選択を「取消」にする（safe）。 */
+export const BIG_SPEND = 1000000;
+export const isRare = (id) => rarityOf(id) >= 4;   // 金・赤（討伐章やボスの遺品も）
+
 /** Styled confirm dialog. Resolves true/false. */
 export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok = '実行 / CONFIRM', cancel = '取消 / CANCEL', danger = false, sub = '', safe = false } = {}) {
   return new Promise((resolve) => {
@@ -109,6 +113,7 @@ export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok =
         <button class="gz-btn" data-a="cancel">${esc(cancel)}</button>
         <button class="gz-btn gz-btn-primary${danger ? ' gz-btn-danger' : ''}" data-a="ok">${esc(ok)}</button>
       </div></div>`;
+    const born = performance.now();
     const done = (v) => {
       window.removeEventListener('keydown', onKey, true);
       wrap.remove();
@@ -121,6 +126,7 @@ export function uiConfirm(message, { title = '確認', titleEn = 'CONFIRM', ok =
     wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
     wrap.addEventListener('click', (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a;
+      if (safe && a === 'ok' && performance.now() - born < 400) return;   // 二度押しの2回目が「実行」に当たっても通さない（modal-guard.js と同じ 400ms）
       if (a) done(a === 'ok');
       else if (e.target === wrap) done(false);
     });
@@ -813,7 +819,7 @@ export class InventoryUI {
   async buyKeysUpgrade() {
     const p = this.profile, n = keysNext(p);
     if (!n || !p.keys) return;
-    const ok = await uiConfirm(`鍵ポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '鍵ポーチの拡張', titleEn: `KEY POUCH ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `マップごとの枠が、それぞれ ${p.keys.parts[0].w}×${p.keys.parts[0].h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
+    const ok = await uiConfirm(`鍵ポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '鍵ポーチの拡張', titleEn: `KEY POUCH ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, safe: n.cost >= BIG_SPEND, sub: `マップごとの枠が、それぞれ ${p.keys.parts[0].w}×${p.keys.parts[0].h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
     if (!ok || keysNext(p) !== n) return;   // 確認が重なった時に、同じ値段で次の段階まで買わない
     if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
     spend(p, n.cost, 'stash');
@@ -826,7 +832,7 @@ export class InventoryUI {
   async buySecureUpgrade() {
     const p = this.profile, n = secureNext(p);
     if (!n) return;
-    const ok = await uiConfirm(`セキュアポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '金庫の購入', titleEn: `SECURE CONTAINER ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, sub: `死亡しても失われない枠が ${p.secure.w}×${p.secure.h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
+    const ok = await uiConfirm(`セキュアポーチを ${n.w}×${n.h} に拡張しますか？`, { title: '金庫の購入', titleEn: `SECURE CONTAINER ${n.w}×${n.h}`, ok: `購入 ₵ ${fmt(n.cost)}`, safe: n.cost >= BIG_SPEND, sub: `死亡しても失われない枠が ${p.secure.w}×${p.secure.h} → ${n.w}×${n.h} に広がる。中身はそのまま。` });
     if (!ok || secureNext(p) !== n) return;   // 確認が重なった時の二重支払いを防ぐ
     if (p.money < n.cost) { toast('資金が足りない', 'bad'); return; }
     spend(p, n.cost, 'stash');

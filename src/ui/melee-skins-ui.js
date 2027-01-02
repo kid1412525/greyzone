@@ -11,7 +11,7 @@ import { ITEMS } from '../items.js';
 import { SKINS, MELEE_SKINS, skinDef, skinSwatch } from '../skins.js';
 import { buildWeaponModel } from '../weapons.js';
 import { weaponModelsGen } from '../weapon-models.js';
-import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
+import { fmt, esc, toast, uiConfirm, BIG_SPEND } from './inventory-ui.js';
 
 /** Melee-only finishes first, then every gun skin. */
 export const meleeSkinIds = () => [...Object.keys(MELEE_SKINS), ...Object.keys(SKINS).filter((id) => !SKINS[id].master)];
@@ -93,7 +93,7 @@ export async function handleMeleeSkinClick(e, inv) {
     if (D.ach) { inv.sfx?.('uiClick'); toast(D.unlock ? `「${D.name}」は${D.unlock}で解放される` : `「${D.name}」は実績の報酬で解放される（記録 → 実績）`, 'warn'); return true; }   // achievement-only (src/achievements.js)
     if (inv.mode === 'raid') { toast('レイド中はスキンを購入できない', 'warn'); return true; }
     if (p.money < D.price) { toast(`資金が足りない（₵ ${fmt(D.price)}）`, 'warn'); return true; }
-    const ok = await uiConfirm(`スキン「${D.name}」を購入しますか？`, { title: 'スキンの購入', titleEn: 'SKIN UNLOCK', ok: `購入 ₵ ${fmt(D.price)}`,
+    const ok = await uiConfirm(`スキン「${D.name}」を購入しますか？`, { title: 'スキンの購入', titleEn: 'SKIN UNLOCK', ok: `購入 ₵ ${fmt(D.price)}`, safe: D.price >= BIG_SPEND,
       sub: `${D.desc}　購入したスキンは全ての近接武器${D.melee ? '' : '・銃'}に無料で付け替えられる。` });
     if (!ok || p.money < D.price || (p.skins || []).includes(sid)) return true;
     spend(p, D.price, 'skin'); p.skins = [...(p.skins || []), sid];

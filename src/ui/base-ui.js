@@ -13,7 +13,7 @@ import {
   recipeInfo, startCraft, fundSpec, fundPending, collectFund, claimMail, claimAllMail, stashRowsAt,
 } from '../base.js';
 import { ensureIns, insTerms } from '../insurance.js';
-import { fmt, esc, toast, itemInnerHTML } from './inventory-ui.js';
+import { fmt, esc, toast, itemInnerHTML, uiConfirm, BIG_SPEND, isRare } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 import { bestOffer, recordTrade, TRADER } from '../traders.js';   // material purchases go through the cheapest trader
 import { mountDecor, leaveDecor } from './decor-ui.js';   // 模様替え sub-tab (decor shop, src/hideout-decor.js)
@@ -53,6 +53,7 @@ function buyMats(p, list) {
   }
   return got;
 }
+const matText = (items) => items.map(([id, n]) => `${def(id).name} ×${n}`).join('、');
 const buyMissingBtn = (items, attr) => {
   const c = shortCost(items);
   return c ? `<button class="gz-btn bz-buymiss" ${attr}>不足素材を購入 <b>₵ ${fmt(c)}</b></button>` : '';
@@ -206,7 +207,7 @@ export function mountBase(body, hideout) {
     }
   }
 
-  root.addEventListener('click', (e) => {
+  root.addEventListener('click', async (e) => {
     const t = e.target;
     const sub = t.closest('[data-bz-sub]');
     if (sub) {
@@ -234,7 +235,12 @@ export function mountBase(body, hideout) {
     }
     const bb = t.closest('[data-bz-build]');
     if (bb) {
-      const id = bb.dataset.bzBuild;
+      const id = bb.dataset.bzBuild, info = nextLevelInfo(p, id);
+      if (info.ok && (info.L.money >= BIG_SPEND || info.L.items.some(([iid]) => isRare(iid)))) {
+        if (!await uiConfirm(`「${FAC[id].name}」Lv${info.next} の建設に ₵ ${fmt(info.L.money)} を出資しますか？`, { title: '拠点への出資', titleEn: 'CONSTRUCTION', ok: '出資して建設', safe: true,
+          sub: `渡す物：${matText(info.L.items)}。支払った資金と素材は戻らない。` })) return;
+        if (!root.isConnected || nextLevelInfo(p, id).next !== info.next) return;
+      }
       const r = startBuild(p, id);
       if (!r.ok) { toast(r.why, 'warn'); hideout.sfx('uiClick'); return; }
       hideout.sfx('buy');

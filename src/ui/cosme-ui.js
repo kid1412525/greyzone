@@ -7,7 +7,7 @@ import { eachOwned } from '../master-loot.js';
 import { skinSwatch } from '../skins.js';
 import { currentTitle } from '../achievements.js';
 import { fundsWarning, warningText } from '../sinks.js';
-import { uiConfirm, toast, esc } from './inventory-ui.js';
+import { uiConfirm, toast, esc, BIG_SPEND } from './inventory-ui.js';
 
 const yen = (v) => `₵ ${v.toLocaleString('ja-JP')}`;
 const gun = (id) => ITEMS[id]?.short || ITEMS[id]?.name || id;
@@ -45,7 +45,7 @@ export function mountCosme(host, hideout) {
     const x = cosmeItem(b.dataset.cbuy);
     if (!x) return;
     const w = fundsWarning(p, x.price);
-    if (!(await uiConfirm(`${x.name}を ${yen(x.price)} で購入しますか？`, { title: '購入確認', titleEn: 'PURCHASE', ok: '購入 / BUY', sub: w ? warningText(w) : '', danger: !!w, safe: !!w }))) return;
+    if (!(await uiConfirm(`${x.name}を ${yen(x.price)} で購入しますか？`, { title: '購入確認', titleEn: 'PURCHASE', ok: '購入 / BUY', sub: w ? warningText(w) : '', danger: !!w, safe: !!w || x.price >= BIG_SPEND }))) return;
     if (buyCosme(p, x.id)) { toast(`${x.name}を購入した`, 'good'); hideout.onInvChange(); } else toast('購入できなかった（お金は減っていない）', 'warn');
     if (host.isConnected) render();
   });

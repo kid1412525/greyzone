@@ -6,7 +6,7 @@
 import { purchase, buyRoom, limitText } from '../econ-funds.js';
 import { rarityColor } from '../rarity.js';
 import { ITEMS } from '../items.js';
-import { fmt, esc, toast, uiConfirm } from './inventory-ui.js';
+import { fmt, esc, toast, uiConfirm, BIG_SPEND, isRare } from './inventory-ui.js';
 import { itemIcon } from './icons.js';
 import { GOALS_SEL, goalsListHTML, goalsBoardHTML, handleGoalsClick, startCountdown, goalsRaidHTML, resultGoalsHTML, titleChipHTML, updateGoalBadges, goalsReadyCount } from './goals-ui.js';   // daily / weekly + achievements
 import { bestOffer, recordTrade, TRADER } from '../traders.js';
@@ -234,6 +234,12 @@ export function renderTasksTab(hideout, body) {
     }
     const h = t.closest('[data-tk-hand]');
     if (h) {
+      const i0 = +h.dataset.tkHand, o0 = task.obj[i0], id0 = sel;
+      if (o0?.type === 'hand' && isRare(o0.item)) {   // 希少な品（金・赤）は渡す前に確かめる
+        const count = Math.min(firCount(profile, o0.item), o0.n - (ensureProgress(profile).tasks.active[id0]?.p[i0] || 0));
+        if (count > 0 && !await uiConfirm(`${ITEMS[o0.item].name} ×${count} を納品しますか？`, { title: '希少品の納品', titleEn: 'HAND OVER', ok: '納品する', safe: true, sub: `依頼「${task.title}」に渡す。渡した品は戻らない。` })) return;
+        if (sel !== id0 || !root.isConnected) return;
+      }
       const n = handOver(profile, sel, +h.dataset.tkHand);
       if (n) { hideout.sfx('buy'); toast(`${ITEMS[task.obj[+h.dataset.tkHand].item].name} ×${n} を納品した`, 'good'); changed(); }
       else { hideout.sfx('uiClick'); toast('納品できるアイテムがない', 'warn'); }
@@ -249,7 +255,7 @@ export function renderTasksTab(hideout, body) {
       if ((profile.money || 0) < b.cost) { hideout.sfx('uiClick'); toast('資金が足りない', 'warn'); return; }
       hideout.sfx('uiClick');
       const name = ITEMS[o.item].name;
-      const ok = await uiConfirm(`${name} ×${b.remaining} を納品しますか？`, { title: '購入して納品', titleEn: 'BUY & HAND OVER', ok: '購入して納品', sub: `不足分 ${b.missing} 点を ${TRADER[b.off.tid].name} から購入（₵ ${fmt(b.cost)}）。所持品 ${b.remaining - b.missing} 点を納品に使う。` });
+      const ok = await uiConfirm(`${name} ×${b.remaining} を納品しますか？`, { title: '購入して納品', titleEn: 'BUY & HAND OVER', ok: '購入して納品', safe: b.cost >= BIG_SPEND || isRare(o.item), sub: `不足分 ${b.missing} 点を ${TRADER[b.off.tid].name} から購入（₵ ${fmt(b.cost)}）。所持品 ${b.remaining - b.missing} 点を納品に使う。` });
       if (!ok) return;
       if (buyRoom(profile, o.item) < b.missing) { toast(limitText(o.item), 'warn'); return; }
       // re-evaluate: state may have changed while the dialog was open
