@@ -334,14 +334,15 @@ const copy = () => flat('uniform sampler2D t; varying vec2 u; void main() { gl_F
 // An eye that looks at the target sees the parts right in front of it out of focus, and the front sight behind the glass of an optic as a faint blur. Every texel of the gun is
 // spread over a disc; what the disc of an edge leaves free shows the world picture this is blended onto. t: gun over world, d: its depth (1 = no gun there).
 // C: blur per 1/m · 1/distance of what is sharp · radius of parts beyond the optic · where those begin. The aiming mark is drawn last and stays sharp (uKind 1 point, 2 ring; uB: axes of the optic, uT: tangents of half the field of view).
-const SOFT = RETICLE + `uniform sampler2D t, d; uniform vec2 px, uT; uniform vec4 C; uniform float Rm, n, f, uKind; uniform mat3 uB; varying vec2 u;
+// Two goes: SOFT gathers the blurred parts (oF: their light, how much they cover · oG: what lies behind their edges, how much of that is gun). Its taps are turned from pixel to pixel, which alone
+// leaves a woven grain on bright paint. MIX takes the mean of 3 × 3 pixels, over which the turns even out, and only then lays it over the parts in focus, which stay untouched.
+const COC = `uniform sampler2D t, d; uniform vec2 px; uniform vec4 C; uniform float Rm, n, f; varying vec2 u;
 float coc(vec2 q) { float z = texture2D(d, q).x; if (z >= 1.0) return -1.0; float i = (f - z * (f - n)) / (n * f); return min(Rm, C.x * max(0.0, i - C.y) + C.z * smoothstep(C.w, C.w + 0.25, 1.0 / i)); }
-vec4 mark = vec4(0.0);
-void put(vec3 c, float world) { gl_FragColor = vec4(c * (1.0 - mark.a) + mark.rgb, world * (1.0 - mark.a)); }
+`;
+const SOFT = COC + `layout(location = 0) out vec4 oF; layout(location = 1) out vec4 oG;
 void main() {
-  vec4 g0 = texture2D(t, u); vec3 c0 = g0.rgb; if (uKind > 0.5 && g0.a < 0.995) { vec3 r = vec3((u * 2.0 - 1.0) * uT, -1.0) * uB; if (r.z < -0.2) { r.xy /= -r.z; float p = 2.0 * uT.y * px.y; mark = (uKind > 1.5 ? gunRing(r.xy, p) : gunDot(r.xy, p)) * smoothstep(0.995, 0.965, g0.a); } }
   float r0 = coc(u), R = r0; for (int i = 0; i < 18; i++) { float a = float(i) * 0.5236 + (i > 11 ? float(i) * 0.5236 : 0.0); R = max(R, coc(u + vec2(cos(a), sin(a)) * px * (i > 11 ? min(Rm, 2.4 * Rm / 15.0) : Rm * (i % 2 == 0 ? 0.95 : 0.5)))); }
-  if (R < 0.75) { put(c0, 0.0); return; }
+  oF = oG = vec4(0.0); if (R < 0.75) return;
   R = min(R + 1.0, Rm); float a = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), A = 0.0, ng = 0.0, nw = 0.0; vec3 F = vec3(0.0), G = vec3(0.0);      // the taps lie closer together near the middle (each counts for the area it stands for): beside a very soft part, one that is only a little soft would else be hit by one tap or none, and its edge break up into dots
   for (int i = 0; i < TAPS; i++) {
     float x = (float(i) + 0.5) / float(TAPS), r = R * pow(x, 0.9), ar = 1.8 * pow(x, 0.8); vec2 q = u + vec2(cos(a), sin(a)) * r * px; a += 2.39996; float rs = coc(q); vec3 c = texture2D(t, q).rgb;
@@ -350,10 +351,19 @@ void main() {
   }
   float s = R * R / float(TAPS), far = ng + nw; F *= s; A *= s; if (A > 1.0) { F /= A; A = 1.0; }
   if (r0 > 0.75 && A > 0.0) { float m = max(A, 1.0 - 2.0 * far / float(TAPS)); F *= m / A; A = m; }      // no world shining through the middle of a part
+  float b = ng / max(0.05, far); oF = vec4(F, A); oG = vec4(b * G / max(0.05, ng), b);
+}`;
+const MIX = RETICLE + COC + `uniform sampler2D tF, tG; uniform vec2 uT; uniform float uKind; uniform mat3 uB;
+vec4 mark = vec4(0.0);
+void put(vec3 c, float world) { gl_FragColor = vec4(c * (1.0 - mark.a) + mark.rgb, world * (1.0 - mark.a)); }
+void main() {
+  vec4 g0 = texture2D(t, u); vec3 c0 = g0.rgb; if (uKind > 0.5 && g0.a < 0.995) { vec3 r = vec3((u * 2.0 - 1.0) * uT, -1.0) * uB; if (r.z < -0.2) { r.xy /= -r.z; float p = 2.0 * uT.y * px.y; mark = (uKind > 1.5 ? gunRing(r.xy, p) : gunDot(r.xy, p)) * smoothstep(0.995, 0.965, g0.a); } }
+  float r0 = coc(u), e = r0 < 0.75 ? 1.0 : min(1.0, (r0 - 0.75) * 0.5), m = 0.0; vec4 F = vec4(0.0), G = vec4(0.0);      // e: a part only just out of focus is not made softer than it is
+  for (int i = 0; i < 9; i++) { vec2 q = u + vec2(float(i % 3 - 1), float(i / 3 - 1)) * px * e; vec4 a = texture2D(tF, q); F += a; G += texture2D(tG, q) * a.a; m += a.a; }
+  F /= 9.0; G /= max(m, 1e-4); if (F.a < 1e-4) { gl_FragColor = vec4(c0 * (1.0 - mark.a) + mark.rgb, 0.0); return; }
   float k = 1.0 - smoothstep(0.75, 2.0, r0);
   if (r0 < 0.0 && g0.a > 0.2 && max(max(coc(u + vec2(px.x, 0.0)), coc(u - vec2(px.x, 0.0))), max(coc(u + vec2(0.0, px.y)), coc(u - vec2(0.0, px.y)))) > 2.0) k = 0.0;      // smoothed edge of a blurred part: the picture shows a trace of it, its depth does not
-  float b = ng / max(0.05, far);
-  put(F + (1.0 - A) * (k * c0 + (1.0 - k) * b * G / max(0.05, ng)), (1.0 - A) * (1.0 - k) * (1.0 - b));
+  put(F.rgb + (1.0 - F.a) * (k * c0 + (1.0 - k) * G.rgb), (1.0 - F.a) * (1.0 - k) * (1.0 - G.a));
 }`;
 /** Draws the first-person scene (hands, guns) with several samples per pixel over the finished picture of the world: rails, vents and knurls
  *  are finer than a pixel and would break up into dots. samples(): 0 = straight into the picture as before. near(): 0..1, how far the eye is on the
@@ -361,12 +371,13 @@ void main() {
 export class GunPass extends RenderPass {
   constructor(scene, camera, samples = () => 4, near = () => 0, wet = () => 0, aim = () => 0, frame = () => null) {
     super(scene, camera); this.samples = samples; this.near = near; this.wet = wet; this.aim = aim; this.frame = frame; this.t = 0; this.rt = null; this.needsSwap = false; this.cut = true; this.copy = copy();
-    this.soft = flat(SOFT, { t: { value: null }, d: { value: null }, px: { value: new THREE.Vector2() }, uT: { value: new THREE.Vector2() }, C: { value: new THREE.Vector4() }, uKind: { value: 0 }, uB: { value: new THREE.Matrix3() }, Rm: { value: 1 }, n: { value: 0.01 }, f: { value: 10 } }, { defines: { TAPS: 48 }, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    const U = { t: { value: null }, d: { value: null }, tF: { value: null }, tG: { value: null }, px: { value: new THREE.Vector2() }, uT: { value: new THREE.Vector2() }, C: { value: new THREE.Vector4() }, uKind: { value: 0 }, uB: { value: new THREE.Matrix3() }, Rm: { value: 1 }, n: { value: 0.01 }, f: { value: 10 } };
+    this.gather = flat(SOFT, U, { defines: { TAPS: 48 }, glslVersion: THREE.GLSL3 }); this.soft = flat(MIX, U, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); this.haze = null;
     this.quad = new FullScreenQuad(this.copy); this.back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), copy()); this.back.frustumCulled = false; this.back.renderOrder = -1e9;      // the world, laid under the gun in the same go
   }
-  free() { this.rt?.depthTexture?.dispose(); this.rt?.dispose(); this.rt = null; }
-  setSize(w, h) { this.rt?.setSize(w, h); }
-  dispose() { this.free(); this.copy.dispose(); this.soft.dispose(); this.quad.dispose(); this.back.geometry.dispose(); this.back.material.dispose(); }
+  free() { this.rt?.depthTexture?.dispose(); this.rt?.dispose(); this.rt = null; this.haze?.dispose(); this.haze = null; }
+  setSize(w, h) { this.rt?.setSize(w, h); this.haze?.setSize(w, h); }
+  dispose() { this.free(); this.copy.dispose(); this.soft.dispose(); this.gather.dispose(); this.quad.dispose(); this.back.geometry.dispose(); this.back.material.dispose(); }
   render(renderer, write, read) { this.soak(); level(GUN_LOOK.hand); LEVEL.face.value.y = GUN_LOOK.head * this.aim(); LEVEL.face.value.z = this.camera.position.z; this.draw(renderer, read); level(GUN_LOOK.world); LEVEL.face.value.y = LEVEL.face.value.z = 0; }
   soak() { const t = performance.now() / 1000, dt = this.t ? Math.min(1, t - this.t) : 1e3, w = GUN_LOOK.wet ?? this.wet(), v = LEVEL.wet; this.t = t; v.value += (w - v.value) * (1 - Math.exp(-dt / (w > v.value ? 5 : 40))); if (v.value < 0.004) v.value = 0; }      // wet in a few seconds, dry again in a minute or two
   /** depth(): whether the pass behind this one (AOPass) wants the distances; then target = where they are, box = the pixels they are good for (null = all). */
@@ -384,6 +395,8 @@ export class GunPass extends RenderPass {
       const U = this.soft.uniforms, k = H / 1080, P = cam.projectionMatrix.elements, F = this.frame(), q = P[5] * 0.488 * k * near; let o = null; S.traverseVisible((x) => { if (x.material?.userData?.ret) o = x; }); _m.copy(cam.matrixWorld).invert(); U.t.value = rt.texture; U.d.value = rt.depthTexture; U.px.value.set(1 / W, 1 / H); U.uT.value.set(1 / P[0], 1 / P[5]); U.Rm.value = (F?.focus && !F.beyond ? GUN_LOOK.wide : 15) * k; U.n.value = cam.near; U.f.value = cam.far;
       if (F?.focus) U.C.value.set((F.beyond ? 1.15 : GUN_LOOK.pupil) * q, 1 / F.focus, F.beyond ? 2.6 * k * near : 0, F.beyond || 9); else U.C.value.set(1.28 * q, 3.33, 0, 9);
       U.uKind.value = o ? o.material.userData.ret : 0; if (o) { _w.multiplyMatrices(_m, o.matrixWorld).extractBasis(_a, _b, _s); U.uB.value.set(..._a.normalize().toArray(), ..._b.normalize().toArray(), ..._s.normalize().toArray()).transpose(); }
+      const h = this.haze ||= new THREE.WebGLRenderTarget(W, H, { count: 2, type: THREE.HalfFloatType, depthBuffer: false }); if (h.width !== W || h.height !== H) h.setSize(W, H);
+      h.scissorTest = !!c; if (c) h.scissor.set(Math.max(0, c[0] - 1), Math.max(0, c[1] - 1), c[2] + 2, c[3] + 2); else h.scissor.set(0, 0, W, H); this.quad.material = this.gather; renderer.setRenderTarget(h); this.quad.render(renderer); U.tF.value = h.textures[0]; U.tG.value = h.textures[1];
     } else this.copy.uniforms.t.value = rt.texture;
     this.quad.material = near ? this.soft : this.copy; renderer.setRenderTarget(read); this.quad.render(renderer); read.scissorTest = rt.scissorTest = false; read.scissor.set(0, 0, W, H); renderer.autoClear = auto;
   }

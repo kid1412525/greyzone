@@ -50,9 +50,9 @@ export function setup(o) {
   const g = new Proxy(base, { get: (t, k) => (k in t ? t[k] : any()), set: (t, k, v) => ((t[k] = v), true) });
   const P = new Player(g);
   P.slot = 'primary'; P.stamina = 100; P.grounded = true; P.updateSway = noop;      // 息の揺れは反動と別なので止める
-  P.adsK = 1; P.crouch = !!o.crouch || !!o.prone; P.crouchK = P.crouch ? 1 : 0; P.prone = !!o.prone; P.proneRaw = P.proneK = o.prone ? 1 : 0; P.proneT = 0; P.landedProne = true; P.switchT = 0;
+  P.adsK = o.hip ? 0 : 1; P.crouch = !!o.crouch || !!o.prone; P.crouchK = P.crouch ? 1 : 0; P.prone = !!o.prone; P.proneRaw = P.proneK = o.prone ? 1 : 0; P.proneT = 0; P.landedProne = true; P.switchT = 0;
   const S = { P, g, w, dirs, d: mods.wstats(w), fire: false, just: false, mdx: 0, mdy: 0, t: 0 };
-  const input = { consumeMouse: () => ({ dx: S.mdx, dy: S.mdy }), axis: () => ({ x: 0, y: 0 }), down: (a) => (a === 'fire' ? S.fire : a === 'ads'), pressed: (a) => a === 'fire' && S.just, just: new Set(), wheel: 0 };
+  const input = { consumeMouse: () => ({ dx: S.mdx, dy: S.mdy }), axis: () => ({ x: 0, y: 0 }), down: (a) => (a === 'fire' ? S.fire : a === 'ads' && !o.hip), pressed: (a) => a === 'fire' && S.just, just: new Set(), wheel: 0 };
   /** 1フレーム。down: 引き金、down / right: このフレームに下 / 右へ動かす角度(ラジアン) */
   S.step = (dt, { fire = false, press = false, down = 0, right = 0 } = {}) => {
     S.fire = fire; S.just = press; S.t += dt; g.time = S.t;

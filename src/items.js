@@ -757,7 +757,9 @@ export const LOOT_TABLES = {
 for (const [t, w] of [['jacket', 0.05], ['toolbox', 0.10], ['filing', 0.08], ['weaponbox', 0.22], ['military', 0.12], ['safe', 0.10]]) LOOT_TABLES[t].items.push(['w_balisong', w]);
 
 // new attachments (attach-extra.js / barrels.js): 重心安定性 trims + loot-table entries (airdrop.js appends the airdrop ones)
-if (MASTER_LIVE) Object.assign(ITEMS, MASTER_PARTS);   // 羅刹・白虹・宵闇の専用パーツ（討伐工房だけ。戦利品の表には入れない）
+// 羅刹・白虹・宵闇の専用パーツ（討伐工房だけ。戦利品の表には入れない）。定義は常に入れる（無いと持っている品がセーブ読み込みで消える）。
+// 伏せる時は retired にして図鑑・店の一覧・射撃場から外し、効果は mods.js が止める。
+for (const [k, m] of Object.entries(MASTER_PARTS)) ITEMS[k] = MASTER_LIVE ? m : { ...m, retired: true };
 applyAttachTweaks(ITEMS);
 applyRealAttachments(ITEMS);
 for (const src of [ATTACH_LOOT, BARREL_LOOT]) for (const t of ['weaponbox', 'military', 'toolbox']) if (LOOT_TABLES[t] && src[t]) LOOT_TABLES[t].items.push(...src[t]);

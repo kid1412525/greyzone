@@ -16,18 +16,18 @@ const load = (f) => import(new URL(`../../src/${f}`, import.meta.url));
 const { resolveHit, foeHealth, armorLv, ammoLv } = await load('combat.js');
 const { falloffMul } = await load('weapon-stats.js');
 const { MASTER } = await load('master-custom.js');
-const { MASTER_FORGE } = await load('master-parts.js');
+const { CRAFT_COST } = await load('master-parts.js');
 const { partRecoil } = await load('recoil-data.js');
 const { shopPrice } = await load('economy.js');
 const { newItem } = await load('inventory.js');
 const ins = await load('insurance.js');
-const { CRAFT_BASIS, masterBasis } = await load('master-loot.js');
+const { masterBasis } = await load('master-loot.js');
 const { rarityOf } = await load('rarity.js');
 
 const SLOTS = mods.MOD_SLOTS.filter((s) => s !== 'sight');
 const parts = Object.keys(ITEMS).filter((k) => ITEMS[k].type === 'mod' && !ITEMS[k].retired);
-// 非売品: 討伐工房の専用パーツは製作費(素材は別)、ボス銃など他の非売品は保険基準の CRAFT_BASIS
-const paid = (id) => shopPrice(id) ?? MASTER_FORGE.find((f) => f.part === id)?.cost ?? CRAFT_BASIS;
+// 非売品: 討伐工房の専用パーツは製作費(素材は別)、ほかの非売品は基準価値
+const paid = (id) => shopPrice(id) ?? CRAFT_COST[id] ?? ITEMS[id].price ?? 0;
 const score = (id) => { const [v, h] = partRecoil(id, ITEMS[id]); return v * h; };
 const fits = (g, id) => mods.modFits(g, id);
 

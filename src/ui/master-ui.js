@@ -19,6 +19,6 @@ export function masterPanelHTML(w, { compact = false } = {}) {   // compact: 品
   return `<div class="gz-mc-panel${s.done ? ' done' : ''}">
     <div class="gz-mc-h">${crownSVG}<b>${s.done ? '専用カスタム完成' : 'MASTER CUSTOM'}</b><em>専用パーツ ${s.n}/${s.max}</em></div>
     ${s.done ? '<div class="gz-mc-big">反動制御 −90%</div>' : ''}
-    ${compact && s.done ? '' : `<div class="gz-mc-note">${s.done ? '縦・横・初弾・連射の反動が未カスタム時の10%。照準器は自由。部品を1つ外すと解除される。' : '専用パーツを全部位に付けると反動が90%減る。照準器は自由。'}</div>`}
+    ${compact && s.done ? '' : `<div class="gz-mc-note">${s.done ? '縦・横・初弾・連射の反動が未カスタム時の10%。サイトとタクティカルは自由。部品を1つ外すと解除される。' : 'サイトとタクティカル以外の全部位に専用パーツを付けると反動が90%減る。'}</div>`}
     ${compact ? '' : list('装着中', s.on, 'on')}${list('不足', s.missing, 'miss')}</div>`;
 }

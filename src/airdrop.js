@@ -445,7 +445,7 @@ class AirdropOne {
 const tradeableGun = (d) => d && d.type === 'weapon' && !d.bossOnly && !d.noTrade && !d.retired && d.price > 0;
 function bonusPool(tier) {
   if (tier === 'kimitsu') return Object.keys(ITEMS).filter((id) => tradeableGun(ITEMS[id]) && rarityOf(id) === 4);
-  if (tier === 'gokuhi') return Object.keys(ITEMS).filter((id) => /^md_(m7|mrad|kb)_/.test(id));   // 赤い銃は通常枠からだけ
+  if (tier === 'gokuhi') return Object.keys(ITEMS).filter((id) => /^md_(m7|mrad|kb)_/.test(id) && !ITEMS[id].added);   // 赤い銃は通常枠からだけ
   return [];
 }
 /** 難度 the crate is rolled at: a boss raid's own tier (ノーマル / 機密 / 極秘), else the raid's 作戦難度. */
